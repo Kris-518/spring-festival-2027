@@ -735,7 +735,7 @@ let queue = [], printed = 0;
  * 1. 内置离线国风五声音阶古筝+风铃配乐（Web Audio API）+ 自定义音频支持
  * ============================================================ */
 const trackKey = localKey + ':song:' + (audio.dataset.edition || 'original');
-const freshTrack = () => ({ name: '古筝风铃 · 岁岁灯火（内置国风旋律）', src: '', start: 0, volume: Math.max(0, Math.min(1, CONFIG.musicVolume)) });
+const freshTrack = () => ({ name: '雪夜星河 · 浪漫钢琴八音盒（内置纯音）', src: '', start: 0, volume: Math.max(0, Math.min(1, CONFIG.musicVolume)) });
 function safeTrack(data) {
   const s = freshTrack();
   if (!data) return s;
@@ -748,41 +748,60 @@ function safeTrack(data) {
 }
 let currentSong = safeTrack(audio.dataset), draftSong = null, trialAudio = null, audioLoading = false;
 
-// 优雅五声音阶（D 大调五声：D4 E4 F#4 A4 B4 D5 E5 F#5 A5）
+// 电影级慢板浪漫钢琴/八音盒 + 温柔弦乐铺底（Dmaj7 → Bm7 → Gmaj7 → A7sus4）
 let actx = null, synthTimer = null, synthPlaying = false, synthStep = 0;
 const PENTA_MELODY = [
-  [587.33, 293.66], [659.25, 0], [739.99, 440.00], [880.00, 0],
-  [739.99, 329.63], [659.25, 0], [587.33, 293.66], [440.00, 0],
-  [493.88, 246.94], [587.33, 0], [659.25, 329.63], [739.99, 0],
-  [659.25, 220.00], [587.33, 0], [440.00, 293.66], [0, 0],
-  [880.00, 369.99], [739.99, 0], [659.25, 329.63], [739.99, 0],
-  [880.00, 293.66], [987.77, 0], [880.00, 440.00], [739.99, 0],
-  [659.25, 246.94], [587.33, 0], [493.88, 329.63], [587.33, 0],
-  [659.25, 220.00], [587.33, 0], [587.33, 293.66], [0, 0]
+  // Dmaj7: 温柔起落
+  [739.99, 293.66, [293.66, 369.99, 440.00]], [659.25, 0], [587.33, 440.00], [880.00, 0],
+  // Bm7: 细腻深情
+  [739.99, 246.94, [246.94, 369.99, 493.88]], [659.25, 0], [587.33, 369.99], [493.88, 0],
+  // Gmaj7: 温暖舒展
+  [587.33, 196.00, [196.00, 293.66, 369.99]], [659.25, 0], [739.99, 329.63], [880.00, 0],
+  // A7sus4 -> A: 柔情守望
+  [659.25, 220.00, [220.00, 329.63, 440.00]], [587.33, 0], [659.25, 329.63], [0, 0],
+  // 高潮段：星河共白头
+  [987.77, 293.66, [293.66, 440.00, 554.37]], [880.00, 0], [739.99, 440.00], [880.00, 0],
+  [739.99, 246.94, [246.94, 369.99, 493.88]], [659.25, 0], [587.33, 369.99], [739.99, 0],
+  [659.25, 196.00, [196.00, 293.66, 392.00]], [587.33, 0], [493.88, 293.66], [587.33, 0],
+  [659.25, 220.00, [220.00, 329.63, 440.00]], [587.33, 0], [587.33, 293.66], [0, 0]
 ];
+function playWarmPad(freqs, vol) {
+  if (!actx || !freqs) return;
+  const now = actx.currentTime;
+  for (const f of freqs) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, now);
+    const pk = Math.max(0.0008, vol * 0.032);
+    g.gain.setValueAtTime(0.0004, now);
+    g.gain.linearRampToValueAtTime(pk, now + 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0004, now + 2.65);
+    o.connect(g); g.connect(actx.destination);
+    o.start(now); o.stop(now + 2.7);
+  }
+}
 function pluckNote(freq, vol, dur, isBass) {
   if (!actx || !freq) return;
   const now = actx.currentTime;
   const osc = actx.createOscillator();
   const osc2 = actx.createOscillator();
   const gain = actx.createGain();
-  osc.type = isBass ? 'sine' : 'triangle';
-  osc2.type = 'sine';
+  osc.type = 'sine';
+  osc2.type = 'triangle';
   osc.frequency.setValueAtTime(freq, now);
   osc2.frequency.setValueAtTime(freq * 2, now);
   const g2 = actx.createGain();
-  g2.gain.setValueAtTime(isBass ? 0.08 : 0.16, now);
+  g2.gain.setValueAtTime(isBass ? 0.05 : 0.14, now);
   osc2.connect(g2); g2.connect(gain);
   osc.connect(gain);
   gain.connect(actx.destination);
 
-  const peak = Math.max(0.001, vol * (isBass ? 0.11 : 0.13));
-  gain.gain.setValueAtTime(0.0008, now);
-  gain.gain.exponentialRampToValueAtTime(peak, now + 0.018);
-  gain.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+  const peak = Math.max(0.001, vol * (isBass ? 0.095 : 0.125));
+  gain.gain.setValueAtTime(0.0006, now);
+  gain.gain.exponentialRampToValueAtTime(peak, now + 0.024);
+  gain.gain.exponentialRampToValueAtTime(0.0004, now + dur);
 
   osc.start(now); osc2.start(now);
-  osc.stop(now + dur + 0.04); osc2.stop(now + dur + 0.04);
+  osc.stop(now + dur + 0.05); osc2.stop(now + dur + 0.05);
 }
 let noiseBuf = null;
 function ensureAudioCtx() {
@@ -883,13 +902,14 @@ function startSynth(volOverride) {
         const sec = (performance.now() - epoch) / 1000;
         if (sec >= 11.4 && sec <= 15.6) v *= 0.34;
       }
-      const [hi, lo] = PENTA_MELODY[synthStep % PENTA_MELODY.length];
-      if (hi) pluckNote(hi, v, 1.55, false);
-      if (lo) pluckNote(lo, v, 2.2, true);
+      const [hi, lo, pad] = PENTA_MELODY[synthStep % PENTA_MELODY.length];
+      if (pad) playWarmPad(pad, v);
+      if (hi) pluckNote(hi, v, 2.2, false);
+      if (lo) pluckNote(lo, v, 2.6, true);
       synthStep++;
     };
     tick();
-    synthTimer = setInterval(tick, 430);
+    synthTimer = setInterval(tick, 580);
   } catch {}
 }
 function stopSynth() {
@@ -1037,7 +1057,7 @@ const fgCanvas = document.createElement('canvas'), fgCtx = fgCanvas.getContext('
 const fwCanvas = document.createElement('canvas'), fwCtx = fwCanvas.getContext('2d');
 
 let W = 0, H = 0, U = 0, D = 1, shore = 0;
-let stars = [], corridorLanterns = [], snowflakes = [], bokehOrbs = [], plumPetals = [], smokeClouds = [], readingZones = [];
+let stars = [], corridorLanterns = [], snowflakes = [], bokehOrbs = [], plumPetals = [], fireflies = [], smokeClouds = [], readingZones = [];
 let lastClockTick = -1;
 const fx = [];
 const LIMIT = 720;
@@ -1148,6 +1168,14 @@ function buildLandscape() {
       extra: i >= 48
     };
   });
+
+  // 5) 26 颗围绕恋人油纸伞与雪地缓缓升腾的浪漫暖金流萤
+  fireflies = Array.from({ length: 26 }, (_, i) => ({
+    x: rand(W * .08, W * .94), y: rand(H * .48, H * 1.02),
+    vy: -rand(9, 20) * s, sway: rand(8, 22) * s, freq: rand(.5, 1.1),
+    phase: r() * TAU, size: rand(1.1, 2.2) * s,
+    col: i % 3 === 0 ? '#ffa8c4' : '#ffe09c', extra: i >= 14
+  }));
 }
 
 function resize() {
@@ -1209,9 +1237,9 @@ function shoreFountain(x, dir, themeIdx = 0) {
 }
 function burst(x, y, quiet = false, forcedStyle, forcedBase, scaleMul = 1) {
   const s = U / 390, by = Math.min(y, shore - 32 * s);
-  const styles = ['willow', 'chrysanthemum', 'sheep', 'peony'];
+  const styles = ['heart', 'willow', 'sheep', 'chrysanthemum'];
   const style = forcedStyle || (quiet ? styles[Math.floor(rand(0, 2))] : styles[tapBurstIdx++ % styles.length]);
-  const base = forcedBase != null ? forcedBase : (style === 'willow' || style === 'sheep' ? 0 : Math.floor(rand(0, fwThemes.length)));
+  const base = forcedBase != null ? forcedBase : (style === 'heart' ? 1 : (style === 'willow' || style === 'sheep' ? 0 : Math.floor(rand(0, fwThemes.length))));
   const th = fwThemes[base % fwThemes.length];
   const innerTh = fwThemes[(base + 1) % fwThemes.length];
   const sc = (quiet ? .92 : 1.26) * scaleMul * s;
@@ -1239,17 +1267,29 @@ function burst(x, y, quiet = false, forcedStyle, forcedBase, scaleMul = 1) {
   }
 
   if (style === 'heart') {
-    const count = quiet ? 44 : 64, scale = (quiet ? 8.2 : 11.8) * scaleMul * s;
-    for (let i = 0; i < count; i++) {
-      const t = TAU * i / count;
+    // 浪漫绯樱双层爱心烟花（外层绯粉玫瑰心 + 内层香槟金心）
+    const outerCnt = quiet ? 48 : 72, innerCnt = quiet ? 24 : 36;
+    const scale = (quiet ? 8.4 : 12.2) * scaleMul * s;
+    for (let i = 0; i < outerCnt; i++) {
+      const t = TAU * i / outerCnt;
       const hx = 16 * Math.pow(Math.sin(t), 3);
       const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-      const jit = rand(.95, 1.05);
+      const jit = rand(.96, 1.04);
       addFx({
-        kind: 'spark', age: 0, x, y: by, px: x, py: by, quiet, life: rand(1.6, 2.3),
-        vx: hx * scale * jit, vy: hy * scale * jit, drag: .948, g: (quiet ? 24 : 32) * s,
-        size: rand(1.3, 2.2) * s, phase: rand(0, TAU), twinkle: true, core: th.core,
-        color: i % 4 === 0 ? '#ffe29e' : th.mid
+        kind: 'spark', age: 0, x, y: by, px: x, py: by, quiet, life: rand(1.75, 2.45),
+        vx: hx * scale * jit, vy: hy * scale * jit, drag: .946, g: (quiet ? 22 : 28) * s,
+        size: rand(1.4, 2.3) * s, phase: rand(0, TAU), twinkle: true, core: '#fff5f8',
+        color: i % 4 === 0 ? '#ffe0a8' : '#ff7aa8'
+      });
+    }
+    for (let i = 0; i < innerCnt; i++) {
+      const t = TAU * i / innerCnt;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      addFx({
+        kind: 'spark', age: 0, x, y: by, px: x, py: by, quiet, life: rand(1.45, 2.0),
+        vx: hx * scale * .58, vy: hy * scale * .58, drag: .944, g: 22 * s,
+        size: rand(1.1, 1.8) * s, phase: rand(0, TAU), twinkle: true, core: '#fffdf2', color: '#ffd994'
       });
     }
     return;
@@ -1937,9 +1977,25 @@ function renderPalaceLive(dt, nowSec) {
     ctx.beginPath(); ctx.arc(bx, by, b.r, 0, TAU); ctx.fill();
   }
 
-  // 2) 实拍伞下红光与宫廊灯火轻微呼吸 + 烟花实时照亮覆雪屋檐与伞面
-  const umbBreath = .16 + .06 * Math.sin(nowSec * 2.2);
-  glow(ctx, W * .72, H * .67, 86 * s, '#ff8462', umbBreath);
+  // 2) 柔粉浪漫夜空薄雾 + 伞下暖红呼吸光 + 烟花实时照亮雪顶与伞面 + 偶发浪漫流星
+  const auroraA = .12 + .04 * Math.sin(nowSec * .65);
+  glow(ctx, W * .46, H * .26, Math.max(W, H) * .48, '#d85c94', auroraA);
+  glow(ctx, W * .72, H * .67, 94 * s, '#ff8468', .20 + .07 * Math.sin(nowSec * 2.2));
+  // 每隔 5.5 秒划过夜空的一道温柔流星
+  const mCycle = nowSec % 5.6;
+  if (mCycle < .78) {
+    const mp = mCycle / .78;
+    const dir = (Math.floor(nowSec / 5.6) % 2 === 0) ? 1 : -1;
+    const sx0 = dir > 0 ? W * .14 : W * .86, sy0 = H * .09;
+    const mx = sx0 + dir * W * .44 * mp, my = sy0 + H * .16 * mp;
+    const tx = sx0 + dir * W * .44 * Math.max(0, mp - .24), ty = sy0 + H * .16 * Math.max(0, mp - .24);
+    const ma = Math.sin(mp * PI) * .78;
+    const mg = ctx.createLinearGradient(tx, ty, mx, my);
+    mg.addColorStop(0, 'rgba(255,220,232,0)'); mg.addColorStop(1, 'rgba(255,248,236,.95)');
+    ctx.globalAlpha = ma; ctx.strokeStyle = mg; ctx.lineWidth = 1.5 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(mx, my); ctx.stroke();
+    glowStar(ctx, mx, my, 3.6 * s, '#ffd8b2', ma);
+  }
   if (smokeClouds.length) {
     const roofY = Math.round(.60 * H);
     for (let i = 0; i < smokeClouds.length; i++) {
@@ -1947,7 +2003,18 @@ function renderPalaceLive(dt, nowSec) {
       glow(ctx, cl.x, roofY, Math.max(cl.radius * 1.4, W * .44), cl.col, Math.min(.34, cl.alpha * fade * .38));
     }
     const last = smokeClouds[smokeClouds.length - 1];
-    glow(ctx, W * .72, H * .67, 94 * s, last.col, Math.min(.26, last.alpha * (1 - last.age / last.life) * .32));
+    glow(ctx, W * .72, H * .67, 94 * s, last.col, Math.min(.28, last.alpha * (1 - last.age / last.life) * .34));
+  }
+  // 26 颗围绕伞下恋人缓缓升腾的浪漫暖金流萤
+  for (let i = 0; i < fireflies.length; i++) {
+    const fl = fireflies[i];
+    if (fl.extra && !strong) continue;
+    fl.y += fl.vy * dt;
+    if (fl.y < H * .36) { fl.y = H + 8; fl.x = rand(W * .08, W * .94); }
+    const fx0 = fl.x + Math.sin(nowSec * fl.freq + fl.phase) * fl.sway;
+    const al = (.24 + .52 * (.5 + .5 * Math.sin(nowSec * 2.8 + fl.phase))) * Math.min(1, (H - fl.y) / (H * .14));
+    glow(ctx, fx0, fl.y, fl.size * 4.2, fl.col, al * .45);
+    ctx.globalAlpha = al; disc(ctx, fx0, fl.y, fl.size * .72, '#fff9ec');
   }
   ctx.restore();
 
@@ -2005,6 +2072,7 @@ function igniteLantern(automatic = false) {
   if (phase !== 'closed') return;
   if (!automatic) { epoch = performance.now(); playMusic(); }
   phase = 'opening'; openedAt = performance.now();
+  hidePolaroid(); // 亮灯升空时封面示范照片优雅淡出，把夜空交给三维星系小羊与子时时钟
   body.classList.remove('pulling'); body.classList.add('opening');
   cover.setAttribute('aria-disabled', 'true');
   tassel.classList.remove('dragging'); tassel.style.transform = '';
@@ -2063,11 +2131,11 @@ const fountains = [
   [14.8, .22, 1, 0], [14.8, .78, -1, 1]
 ];
 const showFireworks = [
-  [14.82, .18, .28, 1.18, 0], [15.15, .82, .24, 1.02, 1], [16.5, .86, .44, .86, 2],
-  [18.1, .14, .48, .88, 1], [20.2, .80, .25, .94, 0], [22.1, .16, .18, .85, 3],
-  [24.3, .84, .48, 1.08, 1], [26.4, .12, .38, .88, 0], [28.3, .78, .20, 1.02, 2],
-  [29.8, .44, .42, .82, 1, true], [31.2, .14, .22, .92, 0], [32.6, .84, .32, 1.12, 1],
-  [34.0, .28, .18, .9, 2]
+  [14.82, .20, .26, 1.18, 0], [15.15, .80, .24, 1.05, 1], [16.5, .48, .28, .92, 1, 'heart'],
+  [18.1, .16, .38, .88, 2], [20.2, .80, .25, .94, 0], [22.1, .18, .18, .88, 3],
+  [24.3, .54, .26, .95, 1, 'heart'], [26.4, .14, .34, .90, 0], [28.3, .78, .20, 1.02, 2],
+  [29.8, .44, .32, .86, 0, 'sheep'], [31.2, .16, .22, .92, 1], [32.6, .82, .30, 1.10, 0],
+  [34.0, .44, .24, .92, 1, 'heart']
 ];
 
 const noteEl = $('note');
@@ -2118,9 +2186,9 @@ function renderChoreography(now) {
   }
   if (t >= NEW_YEAR && start === null) beginLetter(epoch + NEW_YEAR * 1000);
   while (cue < showFireworks.length && t >= showFireworks[cue][0]) {
-    const [at, x, y, sc, col, isSpecial] = showFireworks[cue++];
+    const [at, x, y, sc, col, special] = showFireworks[cue++];
     if (t - at < .45) {
-      const style = isSpecial ? 'sheep' : (col === 0 ? 'willow' : (sc > 1 ? 'chrysanthemum' : 'peony'));
+      const style = typeof special === 'string' ? special : (col === 0 ? 'willow' : (sc > 1 ? 'chrysanthemum' : 'peony'));
       burst(x * W, Math.min(y * H, shore - 32), false, style, col, sc);
     }
   }
@@ -2335,6 +2403,27 @@ function buildWallCard(photoIdx, slotIdx, slot) {
   const rec = { btn, img, cap, photoIdx, slotIdx };
   btn.addEventListener('click', e => { e.stopPropagation(); openAlbum(rec.photoIdx); });
   return rec;
+}
+// 封面四角温柔环绕照片位（打开第一秒立即可见示范照片墙，轻盈衬托居中宫灯）
+const COVER_SLOTS = [
+  { x: 13.5, y: 11.5, rot: -10, sc: .82, hideClean: true },
+  { x: 84.5, y: 21.0, rot: 9,   sc: .82, hideClean: true },
+  { x: 85.5, y: 43.0, rot: -8,  sc: .84, hideClean: true },
+  { x: 13.0, y: 42.5, rot: 8,   sc: .82, hideClean: true }
+];
+function showCoverPhotos() {
+  if (clean || phase !== 'closed' || !currentPhotos.length) return;
+  hidePolaroid();
+  const count = Math.min(currentPhotos.length, COVER_SLOTS.length);
+  photoWall.hidden = false;
+  for (let i = 0; i < count; i++) {
+    const rec = buildWallCard(i, i, COVER_SLOTS[i]);
+    photoWall.appendChild(rec.btn);
+    wallCards.push(rec);
+    wallTimers.push(setTimeout(() => {
+      if (phase === 'closed' && !clean) rec.btn.classList.add('visible');
+    }, 260 + i * 220));
+  }
 }
 function hidePolaroid() {
   wallTimers.forEach(clearTimeout); wallTimers = [];
@@ -2674,6 +2763,7 @@ function resetCard() {
   magic.clearRect(0, 0, W, H);
   fwCtx.clearRect(0, 0, W, shore + 8);
   prepareLetter();
+  showCoverPhotos();
 }
 function replay() {
   if (editor.open || studio.open) return;
@@ -2820,10 +2910,12 @@ photoStore().then(d => {
   if (Array.isArray(d) && !photosTouched && !editor.open) {
     currentPhotos = d.filter(p => p && typeof p.src === 'string' && /^data:image\//i.test(p.src)).slice(0, MAX_PHOTOS);
     syncPhotoClass();
+    if (phase === 'closed') showCoverPhotos();
   }
 }).catch(() => {});
 prepareLetter();
 paintMusic();
+showCoverPhotos();
 requestAnimationFrame(frame);
 </script>
 </body>
