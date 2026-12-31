@@ -45,8 +45,8 @@ const CONFIG = {
 :root{
   --axis:44%;
   --left:max(5.5vw,env(safe-area-inset-left));
-  --unit:clamp(37px,min(10.55vw,5.5dvh),52px);
-  --gap:min(2.05vw,12px);
+  --unit:clamp(33px,min(9.0vw,4.85dvh),44px);
+  --gap:min(1.5vw,9px);
   --step:calc(var(--unit) + var(--gap));
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -236,7 +236,7 @@ h1.line{top:19.6%;font-size:clamp(24px,min(8.6vw,4.7dvh),62px);font-weight:600}
   letter-spacing:.05em;opacity:.68;white-space:nowrap;max-width:74%;overflow:hidden;
   text-overflow:ellipsis;text-shadow:0 1px 6px #090616;
 }
-#stars,#music,#settings,#replay,#capture{
+#stars,#music,#photoBtn,#settings,#replay,#capture{
   position:absolute;bottom:calc(24% + clamp(23px,3.5dvh,38px));z-index:4;
   width:var(--unit);height:var(--unit);padding:0;border-radius:50%;cursor:pointer;
   display:grid;place-items:center;color:#ffedd0;
@@ -248,10 +248,19 @@ h1.line{top:19.6%;font-size:clamp(24px,min(8.6vw,4.7dvh),62px);font-weight:600}
 }
 #stars{left:var(--left)}
 #music{left:calc(var(--left) + var(--step))}
-#settings{left:calc(var(--left) + 2 * var(--step))}
-#replay{left:calc(var(--left) + 3 * var(--step))}
-#capture{left:calc(var(--left) + 4 * var(--step))}
-#stars:active,#music:active,#settings:active,#replay:active,#capture:active{transform:scale(.92)}
+#photoBtn{left:calc(var(--left) + 2 * var(--step))}
+#settings{left:calc(var(--left) + 3 * var(--step))}
+#replay{left:calc(var(--left) + 4 * var(--step))}
+#capture{left:calc(var(--left) + 5 * var(--step))}
+#stars:active,#music:active,#photoBtn:active,#settings:active,#replay:active,#capture:active{transform:scale(.92)}
+#photoBtn svg{width:54%}
+.photo-dot{
+  position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;
+  display:grid;place-items:center;font:600 10px/1 system-ui,sans-serif;color:#fff7e8;
+  background:linear-gradient(135deg,#e0485c,#d9824a);border:1px solid #ffe8c8cc;
+  box-shadow:0 2px 6px rgba(6,3,14,.75);pointer-events:none;
+}
+.photo-dot[hidden]{display:none}
 #stars svg{width:52%;fill:#ffb999;stroke:#fff1cc;stroke-width:1.35;transition:fill .3s,filter .3s;filter:drop-shadow(0 0 6px #ff9668)}
 #stars[aria-pressed=false] svg{fill:transparent;filter:none}
 #music svg{width:50%;fill:currentColor;filter:drop-shadow(0 0 4px #ffae6888)}
@@ -366,7 +375,7 @@ body.clean #polaroid{pointer-events:none}
   background:linear-gradient(112deg,#ffe7be,#f5a988);border:none;color:#4f2419;height:44px;width:100%;
   font-size:15px;font-weight:600;letter-spacing:.05em;border-radius:13px;margin-top:18px;
 }
-body.clean :is(#stars,#settings,#music,#capture,#replay),body.clean #openCard .hint{display:none!important}
+body.clean :is(#stars,#settings,#music,#photoBtn,#capture,#replay),body.clean #openCard .hint{display:none!important}
 #cleanArea:not([hidden]){position:absolute;inset:0;outline:none;z-index:10;cursor:none}
 body.clean #openCard{pointer-events:none}
 body.clean #mark{
@@ -575,6 +584,14 @@ body.clean #storageTip{display:none}
     <path class="slash" d="m3 3 18 18"/>
   </svg>
 </button>
+<button type="button" id="photoBtn" aria-label="添加或管理回忆照片" aria-haspopup="dialog" aria-controls="editor" title="添加回忆照片 (1-9张)">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="5" width="18" height="14" rx="2.6"/>
+    <circle cx="8.6" cy="10.2" r="1.5" fill="currentColor" stroke="none"/>
+    <path d="M4.2 17.5 10.2 12.2 14.2 15.8 16.8 13.4 20.2 17.5"/>
+  </svg>
+  <span class="photo-dot" id="photoDot" hidden></span>
+</button>
 <button type="button" id="settings" aria-label="编辑贺卡" aria-haspopup="dialog" aria-controls="editor" title="编辑贺卡">
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
     <path d="M10 2.3h4l.8 2.65 1.5.84 2.63-.65 2 3.42-1.95 2.03v2.82l1.95 2.03-2 3.42-2.63-.65-1.5.84L14 21.7h-4l-.8-2.65-1.5-.84-2.63.65-2-3.42 1.95-2.03v-2.82L3.07 8.56l2-3.42 2.63.65 1.5-.84Z"/>
@@ -779,49 +796,105 @@ function pluckNote(freq, vol, dur, isBass) {
   osc.start(now); osc2.start(now);
   osc.stop(now + dur + 0.04); osc2.stop(now + dur + 0.04);
 }
-function playClockChime(isMidnight) {
-  if (!wantMusic) return;
+let noiseBuf = null;
+function ensureAudioCtx() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
+    if (!Ctx) return null;
     if (!actx) actx = new Ctx();
     if (actx.state === 'suspended') actx.resume();
-    const now = actx.currentTime, v = Math.max(0.05, currentSong.volume);
+    if (!noiseBuf && actx) {
+      const len = Math.floor(actx.sampleRate * 0.2);
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    }
+    return actx;
+  } catch { return null; }
+}
+function playClockChime(tickIdx) {
+  if (!wantMusic) return;
+  const ctxA = ensureAudioCtx();
+  if (!ctxA) return;
+  try {
+    const now = ctxA.currentTime, v = Math.max(0.28, currentSong.volume);
+    const isMidnight = tickIdx === 3;
     if (isMidnight) {
-      // 子时零点浑厚迎岁金钟泛音
-      for (const [f, amp, dur] of [[293.66, .18, 2.6], [587.33, .13, 2.0], [880.0, .08, 1.5], [1174.66, .05, 1.1]]) {
-        const o = actx.createOscillator(), g = actx.createGain();
+      // 1) 零点撞钟木槌闷击冲击
+      if (noiseBuf) {
+        const ns = ctxA.createBufferSource(); ns.buffer = noiseBuf;
+        const bp = ctxA.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(240, now); bp.Q.value = 1.6;
+        const ng = ctxA.createGain();
+        ng.gain.setValueAtTime(0.001, now);
+        ng.gain.exponentialRampToValueAtTime(v * 0.34, now + 0.008);
+        ng.gain.exponentialRampToValueAtTime(0.0005, now + 0.11);
+        ns.connect(bp); bp.connect(ng); ng.connect(ctxA.destination);
+        ns.start(now); ns.stop(now + 0.13);
+      }
+      // 2) 故宫子时浑厚古铜大钟「咚——」（多阶泛音 + 金属拍频余韵 4.2 秒）
+      const partials = [
+        [146.83, .30, 4.3], [293.66, .26, 3.8], [295.35, .18, 3.6],
+        [352.00, .14, 2.9], [587.33, .13, 2.3], [888.00, .08, 1.6], [1245.0, .05, 1.1]
+      ];
+      for (const [f, amp, dur] of partials) {
+        const o = ctxA.createOscillator(), g = ctxA.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(f, now);
         g.gain.setValueAtTime(0.0006, now);
-        g.gain.exponentialRampToValueAtTime(v * amp, now + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
-        o.connect(g); g.connect(actx.destination);
-        o.start(now); o.stop(now + dur + 0.05);
+        g.gain.exponentialRampToValueAtTime(v * amp, now + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+        o.connect(g); g.connect(ctxA.destination);
+        o.start(now); o.stop(now + dur + 0.06);
       }
     } else {
-      // 清脆钟摆滴答声
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = 'triangle'; o.frequency.setValueAtTime(1320, now);
-      o.frequency.exponentialRampToValueAtTime(660, now + 0.055);
-      g.gain.setValueAtTime(0.0006, now);
-      g.gain.exponentialRampToValueAtTime(v * 0.11, now + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.12);
-      o.connect(g); g.connect(actx.destination);
-      o.start(now); o.stop(now + 0.14);
+      // 1) 真实机械指针擒纵「咔哒」清脆滴答声 + 回弹微响
+      if (noiseBuf) {
+        for (const [off, freq, amp, dur] of [[0, 2900, .28, .028], [0.062, 2100, .13, .022]]) {
+          const t0 = now + off;
+          const ns = ctxA.createBufferSource(); ns.buffer = noiseBuf;
+          const hp = ctxA.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.setValueAtTime(freq, t0); hp.Q.value = 3.2;
+          const ng = ctxA.createGain();
+          ng.gain.setValueAtTime(0.001, t0);
+          ng.gain.exponentialRampToValueAtTime(v * amp, t0 + 0.003);
+          ng.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+          ns.connect(hp); hp.connect(ng); ng.connect(ctxA.destination);
+          ns.start(t0); ns.stop(t0 + dur + 0.02);
+        }
+      }
+      // 2) 指针转动齿轮细微金属滑动音
+      const sw = ctxA.createOscillator(), sg = ctxA.createGain();
+      sw.type = 'triangle';
+      sw.frequency.setValueAtTime(1680, now);
+      sw.frequency.exponentialRampToValueAtTime(740, now + 0.065);
+      sg.gain.setValueAtTime(0.0008, now);
+      sg.gain.exponentialRampToValueAtTime(v * 0.20, now + 0.005);
+      sg.gain.exponentialRampToValueAtTime(0.0005, now + 0.085);
+      sw.connect(sg); sg.connect(ctxA.destination);
+      sw.start(now); sw.stop(now + 0.1);
+      // 3) 3 → 2 → 1 递增迎岁金铃提示音
+      const bellF = [783.99, 880.00, 1046.50][Math.max(0, Math.min(2, tickIdx))];
+      const bo = ctxA.createOscillator(), bg = ctxA.createGain();
+      bo.type = 'sine'; bo.frequency.setValueAtTime(bellF, now);
+      bg.gain.setValueAtTime(0.0006, now);
+      bg.gain.exponentialRampToValueAtTime(v * 0.15, now + 0.01);
+      bg.gain.exponentialRampToValueAtTime(0.0004, now + 0.42);
+      bo.connect(bg); bg.connect(ctxA.destination);
+      bo.start(now); bo.stop(now + 0.46);
     }
   } catch {}
 }
 function startSynth(volOverride) {
   stopSynth();
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    if (!actx) actx = new Ctx();
-    if (actx.state === 'suspended') actx.resume();
+    if (!ensureAudioCtx()) return;
     synthPlaying = true;
     const tick = () => {
       if (!synthPlaying) return;
-      const v = volOverride != null ? volOverride : currentSong.volume;
+      let v = volOverride != null ? volOverride : currentSong.volume;
+      // 倒计时 3 秒钟声窗口轻微压低古筝音量，让指针滴答和敲钟声更清晰
+      if (volOverride == null && epoch !== null) {
+        const sec = (performance.now() - epoch) / 1000;
+        if (sec >= 11.4 && sec <= 15.6) v *= 0.34;
+      }
       const [hi, lo] = PENTA_MELODY[synthStep % PENTA_MELODY.length];
       if (hi) pluckNote(hi, v, 1.55, false);
       if (lo) pluckNote(lo, v, 2.2, true);
@@ -844,6 +917,7 @@ function paintMusic() {
 }
 function playMusic() {
   if (!wantMusic) return;
+  ensureAudioCtx(); // 无论使用内置古筝还是自定义 MP3，均提前解锁手机 Web Audio 供时钟与敲钟发声
   if (currentSong.src) {
     stopSynth();
     try {
@@ -1350,20 +1424,75 @@ function drawForegroundParticles(dt, nowSec) {
 }
 
 /* ============================================================
- * 5. 星光粒子汇聚小羊（Act 1）+ 称呼浮现 + 3-2-1 迎岁倒计时（Act 2）
+ * 5. 三维旋转星系 · 银河星尘汇聚「丁未祥羊座」（Act 1）+ 玫瑰金子时时钟（Act 2）
  * ============================================================ */
+function projectGalaxy(ang, rad, rot, tiltAng = -.23, tiltFlat = .38) {
+  const a = ang + rot;
+  const gx = Math.cos(a) * rad, gy = Math.sin(a) * rad;
+  const fy = gy * tiltFlat;
+  const ct = Math.cos(tiltAng), st = Math.sin(tiltAng);
+  return { x: gx * ct - fy * st, y: gx * st + fy * ct, z: gy };
+}
+
+function buildGalaxy() {
+  let seed = 20270520;
+  const r = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
+  const stars = [], nebulae = [];
+  const coreCols = ['#fff7dc', '#ffdc98', '#ffba82'];
+  const midCols = ['#ffa0be', '#ffd096', '#e6a8ff'];
+  const outerCols = ['#c5a2ff', '#dce8ff', '#ff9ec4'];
+
+  // 280 颗三旋臂对数螺旋星系星辰
+  for (let i = 0; i < 280; i++) {
+    const arm = i % 3;
+    const rad = .10 + Math.pow(r(), .76) * 1.48;
+    const spread = (r() + r() - 1) * (.22 + rad * .28);
+    const ang = arm * (TAU / 3) + rad * 3.1 + spread;
+    const palette = rad < .45 ? coreCols : (rad < .95 ? midCols : outerCols);
+    stars.push({
+      ang, rad,
+      col: palette[Math.floor(r() * palette.length)],
+      sz: (.55 + Math.pow(r(), 2) * 1.55) * (rad < .4 ? 1.15 : 1),
+      phase: r() * TAU, star: i % 15 === 0
+    });
+  }
+  // 26 团旋转星云柔光尘埃（玫瑰粉 + 紫罗兰 + 暖金星核）
+  for (let i = 0; i < 26; i++) {
+    const arm = i % 3;
+    const rad = .18 + (i / 26) * 1.18;
+    const ang = arm * (TAU / 3) + rad * 3.05 + (r() - .5) * .25;
+    nebulae.push({
+      ang, rad,
+      size: .26 + r() * .28,
+      col: i % 3 === 0 ? '#e85d98' : (i % 3 === 1 ? '#8c5ce8' : '#ffb872'),
+      alpha: .06 + (1 - rad / 1.45) * .08
+    });
+  }
+  return { stars, nebulae };
+}
+const galaxyData = buildGalaxy();
+
+// 丁未祥羊座关键亮星连线（让星光小羊浮现出星座星图质感）
+const SHEEP_CONSTELLATION = [
+  [-.58, -.02], [-.44, -.12], [-.18, -.28], [.14, -.26], [.38, -.34],
+  [.24, -.41], [.32, -.29], [.54, -.32], [.66, -.10], [.48, -.04],
+  [.26, .12], [.14, .28], [-.16, .30], [-.38, .22], [-.58, -.02]
+];
+
 function buildSheepParticles() {
   let seed = 20270808;
   const r = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
   const pts = [];
   const push = (tx, ty, col, sz, part, star = false) => {
-    const a = r() * TAU, dist = 1.05 + r() * 1.45;
+    const arm = pts.length % 3;
+    const armRad = .32 + Math.pow(r(), .75) * 1.38;
+    const armAng = arm * (TAU / 3) + armRad * 3.1 + (r() - .5) * .42;
     const outA = Math.atan2(ty, tx) + (r() - .5) * .9;
     pts.push({
       tx, ty, col, sz, part, star,
-      sx: Math.cos(a) * dist, sy: Math.sin(a) * dist * .85 - .12,
-      ox: Math.cos(outA) * (1.2 + r() * 1.1), oy: Math.sin(outA) * (1.0 + r() * .9) - .45,
-      delay: r() * .34, phase: r() * TAU, swirl: (r() < .5 ? 1 : -1) * (.22 + r() * .38)
+      armAng, armRad,
+      ox: Math.cos(outA) * (1.35 + r() * 1.25), oy: Math.sin(outA) * (1.1 + r() * .9) - .42,
+      delay: r() * .38, phase: r() * TAU, swirl: (r() < .5 ? 1 : -1) * (.28 + r() * .38)
     });
   };
   const arcPuff = (cx, cy, rad, a0, a1, n, col, sz, part) => {
@@ -1470,47 +1599,112 @@ const sheepPts = buildSheepParticles();
 function renderCrest(t) {
   const c = magic, unit = Math.min(W * .66, H * .4, 560);
   const cx = W * (W / H < .8 ? .44 : .5);
-  const inA = span(t, 2.05, 2.75), out = span(t, 10.35, 11.72);
+  const inA = span(t, 1.95, 2.75), out = span(t, 10.35, 11.72);
   const alpha = inA * (1 - out);
   if (alpha <= .002) return;
 
-  // 阶段：2.1~4.4 粒子旋涡汇聚成小羊 → 4.4~7.3 星光小羊闪耀悬浮 → 7.3~10.4 小羊轻跃上移、下方浮现对方称呼 → 10.4~11.7 散作金尘
+  // 阶段：2.0~4.5 三维旋转星系展开、星尘从旋臂剥离汇聚成「丁未祥羊座」→ 4.5~7.3 星系托起小羊+流星划过 → 7.3~10.4 小羊轻跃守护、银河环抱对方称呼 → 10.4~11.7 旋散星海
   const lift = span(t, 7.25, 8.45);
-  const bob = Math.sin(t * 2.15) * unit * .014;
-  const sheepCy = mix(H * .305, H * .238, lift) + bob;
-  const sheepScale = unit * mix(.48, .33, lift) * (1 + .018 * Math.sin(t * 2.6));
+  const bob = Math.sin(t * 2.15) * unit * .013;
+  const galCy = mix(H * .325, H * .345, lift);
+  const galScale = unit * mix(.52, .64, lift) * (1 + out * .32);
+  const galRot = t * .38 + out * 1.35;
+  const sheepCy = mix(H * .30, H * .225, lift) + bob;
+  const sheepScale = unit * mix(.46, .31, lift) * (1 + .016 * Math.sin(t * 2.6));
 
   c.save();
-  // 柔和星云底光 + 小羊身旁漂浮的一颗温柔粉金星心
-  glow(c, cx, sheepCy, sheepScale * 1.4, '#db4a7a', .22 * alpha);
-  glow(c, cx, sheepCy, sheepScale * .95, '#ffae78', .22 * alpha);
-  const heartA = span(t, 4.1, 4.9) * (1 - span(t, 10.2, 11.1));
-  if (heartA > .01) {
-    const hx = cx + sheepScale * .62, hy = sheepCy - sheepScale * .44 + Math.sin(t * 3.1) * 4;
-    const hsc = (unit / 220) * (1 + .1 * Math.sin(t * 4.2));
-    glow(c, hx, hy, 22 * hsc, '#ff7ca8', .48 * heartA);
-    c.save(); c.translate(hx, hy); c.scale(hsc, hsc); c.globalAlpha = .9 * heartA;
-    c.fillStyle = '#ffa6c4'; c.fill(heartPath); c.restore();
-  }
-
-  // 粒子汇聚与星光小羊绘制
+  // 1) 三维倾斜螺旋星系底光与星云尘埃带
   c.save();
   c.globalCompositeOperation = 'lighter';
-  const sBase = Math.max(1.1, unit / 250);
+  const galAlpha = alpha * (.85 - lift * .15);
+  glow(c, cx, galCy, galScale * 1.25, '#8648d8', .18 * galAlpha);
+  glow(c, cx, galCy, galScale * .85, '#df5288', .22 * galAlpha);
+  glow(c, cx, galCy, galScale * .42, '#ffcf8e', .28 * galAlpha);
+
+  for (let i = 0; i < galaxyData.nebulae.length; i++) {
+    const nb = galaxyData.nebulae[i];
+    const pr = projectGalaxy(nb.ang, nb.rad, galRot);
+    const nx = cx + pr.x * galScale, ny = galCy + pr.y * galScale;
+    glow(c, nx, ny, nb.size * galScale, nb.col, nb.alpha * galAlpha);
+  }
+
+  // 两道极细倾斜星环轨道
+  c.save();
+  c.translate(cx, galCy); c.rotate(-.23);
+  for (const [rx, op] of [[galScale * 1.05, .26], [galScale * 1.32, .14]]) {
+    c.strokeStyle = '#ffdfa6'; c.lineWidth = .9; c.globalAlpha = op * galAlpha;
+    c.beginPath(); c.ellipse(0, 0, rx, rx * .38, 0, 0, TAU); c.stroke();
+  }
+  c.restore();
+
+  // 2) 280 颗三维旋转螺旋星系星辰
+  const sBase = Math.max(1.05, unit / 255);
+  for (let i = 0; i < galaxyData.stars.length; i++) {
+    const gs = galaxyData.stars[i];
+    const pr = projectGalaxy(gs.ang, gs.rad * (1 + out * .45), galRot);
+    const sx = cx + pr.x * galScale, sy = galCy + pr.y * galScale;
+    const depthScale = 1 + pr.z * .16;
+    const tw = .52 + .48 * Math.sin(t * 3.8 + gs.phase);
+    const a = galAlpha * (.42 + .58 * tw) * sat(.75 + pr.z * .25);
+    if (a <= .015) continue;
+    const r = gs.sz * sBase * depthScale * .85;
+    if (gs.star && tw > .66) {
+      glowStar(c, sx, sy, r * 1.5, gs.col, a * .88);
+    } else {
+      c.globalAlpha = a * .24; disc(c, sx, sy, r * 2.2, gs.col);
+      c.globalAlpha = a; disc(c, sx, sy, r * .8, '#fffaf0');
+    }
+  }
+
+  // 3) 两颗细微流星掠过星系（3.5s 与 6.1s）
+  for (const [mStart, x0, y0, dx, dy] of [[3.5, -.95, -.52, 1.85, .58], [6.1, .92, -.46, -1.75, .52]]) {
+    const mp = (t - mStart) / .72;
+    if (mp > 0 && mp < 1) {
+      const mx = cx + (x0 + dx * mp) * galScale, my = galCy + (y0 + dy * mp) * galScale;
+      const tx = cx + (x0 + dx * Math.max(0, mp - .22)) * galScale, ty = galCy + (y0 + dy * Math.max(0, mp - .22)) * galScale;
+      const ma = Math.sin(mp * PI) * alpha;
+      const mg = c.createLinearGradient(tx, ty, mx, my);
+      mg.addColorStop(0, 'rgba(255,235,190,0)'); mg.addColorStop(1, 'rgba(255,250,235,.95)');
+      c.globalAlpha = ma; c.strokeStyle = mg; c.lineWidth = 1.6 * sBase; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(tx, ty); c.lineTo(mx, my); c.stroke();
+      glowStar(c, mx, my, 4.2 * sBase, '#ffe8b4', ma);
+    }
+  }
+
+  // 4) 丁未祥羊座柔和金色星座连线（小羊凝聚完成后缓缓浮现）
+  const constA = span(t, 3.85, 4.75) * (1 - span(t, 10.1, 10.9)) * alpha;
+  if (constA > .01) {
+    c.save();
+    c.strokeStyle = '#ffdf9e'; c.lineWidth = .8 * sBase;
+    c.globalAlpha = .26 * constA;
+    c.beginPath();
+    for (let i = 0; i < SHEEP_CONSTELLATION.length; i++) {
+      const [kx, ky] = SHEEP_CONSTELLATION[i];
+      const px = cx + kx * sheepScale, py = sheepCy + ky * sheepScale;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.stroke();
+    c.restore();
+  }
+
+  // 5) 380+ 颗星辰直接从旋转星系旋臂剥离、沿着对数旋涡汇聚成发光小羊
   for (let i = 0; i < sheepPts.length; i++) {
     const p = sheepPts[i];
-    // 个体交错汇聚进度
-    const assemble = span(t, 2.05 + p.delay * 1.5, 4.15 + p.delay * 1.2);
+    const assemble = span(t, 2.0 + p.delay * 1.55, 4.2 + p.delay * 1.15);
     const dissolve = span(t, 10.25 + p.delay * .85, 11.65);
 
-    // 旋涡入场路径 + 呼吸微动 + 散落星雨路径
+    // 起点实时附着在旋转的三维星系旋臂上！
+    const startPr = projectGalaxy(p.armAng, p.armRad, galRot);
+    const startX = (startPr.x * galScale) / Math.max(1, sheepScale);
+    const startY = (galCy - sheepCy + startPr.y * galScale) / Math.max(1, sheepScale);
+
     const inv = 1 - assemble;
     const sw = Math.sin(inv * PI) * p.swirl;
     const baseX = p.tx + Math.sin(t * 1.7 + p.phase) * .008;
     const baseY = p.ty + Math.cos(t * 1.9 + p.phase) * .008;
 
-    let nx = mix(p.sx, baseX, assemble) - inv * sw * p.sy * .45;
-    let ny = mix(p.sy, baseY, assemble) + inv * sw * p.sx * .45;
+    let nx = mix(startX, baseX, assemble) - inv * sw * startY * .42;
+    let ny = mix(startY, baseY, assemble) + inv * sw * startX * .42;
     if (dissolve > 0) {
       nx = mix(nx, p.ox, dissolve);
       ny = mix(ny, p.oy, dissolve);
@@ -1519,11 +1713,11 @@ function renderCrest(t) {
     const px = cx + nx * sheepScale;
     const py = sheepCy + ny * sheepScale;
     const tw = .55 + .45 * Math.sin(t * 4.2 + p.phase);
-    const partAlpha = p.part === 'fill' ? .52 : (p.part === 'cloud' ? .62 : .96);
-    const a = alpha * (1 - dissolve * .9) * partAlpha * (.55 + .45 * tw) * (p.part === 'cloud' ? (1 - lift * .65) : 1);
+    const partAlpha = p.part === 'fill' ? .52 : (p.part === 'cloud' ? .56 : .98);
+    const a = alpha * (1 - dissolve * .9) * partAlpha * (.55 + .45 * tw) * (p.part === 'cloud' ? (1 - lift * .7) : 1);
     if (a <= .012) continue;
 
-    const r = p.sz * sBase * mix(.85, 1, assemble) * (1 - lift * .18);
+    const r = p.sz * sBase * mix(.85, 1, assemble) * (1 - lift * .16);
     if (p.part === 'eye') {
       glowStar(c, px, py, r * 2.2, '#ffeaa8', a);
     } else if (p.star && tw > .62) {
@@ -1537,6 +1731,16 @@ function renderCrest(t) {
   }
   c.restore();
 
+  // 小羊身旁漂浮的一颗温柔粉金星心
+  const heartA = span(t, 4.1, 4.9) * (1 - span(t, 10.2, 11.1));
+  if (heartA > .01) {
+    const hx = cx + sheepScale * .62, hy = sheepCy - sheepScale * .44 + Math.sin(t * 3.1) * 4;
+    const hsc = (unit / 220) * (1 + .1 * Math.sin(t * 4.2));
+    glow(c, hx, hy, 22 * hsc, '#ff7ca8', .48 * heartA);
+    c.save(); c.translate(hx, hy); c.scale(hsc, hsc); c.globalAlpha = .9 * heartA;
+    c.fillStyle = '#ffa6c4'; c.fill(heartPath); c.restore();
+  }
+
   // 小羊独秀阶段的底部金字（4.3s ~ 7.3s）
   const subA = span(t, 4.3, 5.1) * (1 - span(t, 7.0, 7.7));
   if (subA > .005) {
@@ -1544,14 +1748,14 @@ function renderCrest(t) {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '500 ' + (unit * .082) + 'px ' + serif;
     c.fillStyle = '#ffedf2'; c.shadowColor = '#ff7da4'; c.shadowBlur = 14 * D;
-    c.fillText('✦  丁未羊年 · 满目星河皆是你  ✦', cx, H * .305 + unit * .41);
+    c.fillText('✦  丁未羊年 · 满目星河皆是你  ✦', cx, H * .305 + unit * .44);
     c.restore();
   }
 
-  // 称呼浮现阶段（7.6s ~ 10.6s）：粒子小羊轻跃上方守护，下方优雅展开对方称呼
+  // 称呼浮现阶段（7.6s ~ 10.6s）：粒子小羊轻跃上方守护，旋转星系环抱对方称呼
   const nameA = span(t, 7.6, 8.6) * (1 - span(t, 10.2, 11.2));
   if (nameA > .005) {
-    const ny = H * .42;
+    const ny = H * .415;
     c.save(); c.globalAlpha = nameA;
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const nominal = unit * .152;
@@ -1592,7 +1796,7 @@ function renderCountdown(t) {
   const frac = age < 0 ? 0 : sat(age - Math.min(3, Math.floor(age)));
   if (tickIdx >= 0 && tickIdx !== lastClockTick) {
     lastClockTick = tickIdx;
-    playClockChime(tickIdx === 3);
+    playClockChime(tickIdx);
   }
   // 机械表秒针微弹跳插值（带轻微过冲回弹，像真实机械座钟）
   const springStep = u => {
@@ -1915,6 +2119,9 @@ function renderChoreography(now) {
   if (phase === 'opening' && openedAt !== null && (now - openedAt >= 2100 || t >= 2.85)) {
     phase = 'crest'; cover.hidden = true; body.classList.remove('opening');
   }
+  if (currentSong.src && !audio.paused) {
+    try { audio.volume = currentSong.volume * (t >= 11.4 && t <= 15.6 ? .42 : 1); } catch {}
+  }
   if (t > 2.0 && t < 11.8) renderCrest(t);
   if (t > 11.35 && t < 15.2) renderCountdown(t);
   while (fountainCue < fountains.length && t >= fountains[fountainCue][0]) {
@@ -2024,6 +2231,8 @@ function photoStore(value) {
 }
 function syncPhotoClass() {
   body.classList.toggle('has-photos', currentPhotos.length > 0);
+  const dot = $('photoDot');
+  if (dot) { dot.hidden = currentPhotos.length === 0; dot.textContent = String(currentPhotos.length); }
   if (W) resize();
 }
 function compressPhoto(file) {
@@ -2270,7 +2479,7 @@ function loadFields(c) {
 }
 $('restore').onclick = () => { loadFields(initial); setTab('words'); tell('已恢复初始文字，保存后生效。', true); };
 
-$('settings').addEventListener('click', () => {
+function openEditor(tabId = 'words') {
   if (editor.open || studio.open || clean) return;
   closeAlbum(); cancelGesture(); cancelPull();
   pausedAt = performance.now();
@@ -2281,9 +2490,11 @@ $('settings').addEventListener('click', () => {
   trialAudio = draftSong.src ? new Audio(draftSong.src) : null;
   if (trialAudio) trialAudio.onloadedmetadata = refreshSongUI;
   draftPhotos = currentPhotos.map(p => ({ ...p }));
-  renderPhotoEditor(); refreshSongUI(); loadFields(CONFIG); setTab('words');
+  renderPhotoEditor(); refreshSongUI(); loadFields(CONFIG); setTab(tabId);
   editor.showModal();
-});
+}
+$('settings').addEventListener('click', () => openEditor('words'));
+$('photoBtn').addEventListener('click', () => openEditor('photos'));
 function leaveEditor(applied) {
   if (!editor.open) return;
   stopTrial(); trialAudio = null; draftSong = null; draftPhotos = null; photoBusy = false;
