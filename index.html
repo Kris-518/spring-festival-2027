@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#080716">
+<meta name="theme-color" content="#12050c">
 <meta name="format-detection" content="telephone=no">
-<title>万家灯火 · 2027 丁未羊年大吉</title>
+<title>紫禁雪夜 · 2027 丁未羊年大吉</title>
 <script id="defaults">
 // 在这里修改收件人称呼、祝福语、水印、随机吉言和打字速度（毫秒）。保存后刷新即可生效。
 const CONFIG = {
@@ -52,7 +52,7 @@ const CONFIG = {
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none}
 html,body{
   margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;
-  background:#080716;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background:#12050c;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 body{
   height:100vh;height:100dvh;position:relative;color:#fff4df;
@@ -793,7 +793,7 @@ body.clean #storageTip{display:none}
 <dialog id="studio" aria-labelledby="modeTitle">
   <button type="button" id="dismiss" aria-label="关闭">×</button>
   <h2 id="modeTitle">抖音录屏模式</h2>
-  <p class="duration">36 秒 · 自动拉流苏亮灯与水乡烟花演出</p>
+  <p class="duration">36 秒 · 自动拉流苏亮灯、星羊浮现与紫禁雪夜时钟烟花</p>
   <p id="recordSong"></p>
   <p>进入后自动隐藏底部按钮，仅保留左下安全区水印。请先开启手机录屏，再轻点画面开始。</p>
   <p class="shortcuts">轻点重播　·　长按退出</p>
@@ -974,6 +974,38 @@ function pluckNote(freq, vol, dur, isBass) {
   osc.start(now); osc2.start(now);
   osc.stop(now + dur + 0.04); osc2.stop(now + dur + 0.04);
 }
+function playClockChime(isMidnight) {
+  if (!wantMusic) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!actx) actx = new Ctx();
+    if (actx.state === 'suspended') actx.resume();
+    const now = actx.currentTime, v = Math.max(0.05, currentSong.volume);
+    if (isMidnight) {
+      // 子时零点浑厚迎岁金钟泛音
+      for (const [f, amp, dur] of [[293.66, .18, 2.6], [587.33, .13, 2.0], [880.0, .08, 1.5], [1174.66, .05, 1.1]]) {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now);
+        g.gain.setValueAtTime(0.0006, now);
+        g.gain.exponentialRampToValueAtTime(v * amp, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(now); o.stop(now + dur + 0.05);
+      }
+    } else {
+      // 清脆钟摆滴答声
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(1320, now);
+      o.frequency.exponentialRampToValueAtTime(660, now + 0.055);
+      g.gain.setValueAtTime(0.0006, now);
+      g.gain.exponentialRampToValueAtTime(v * 0.11, now + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.12);
+      o.connect(g); g.connect(actx.destination);
+      o.start(now); o.stop(now + 0.14);
+    }
+  } catch {}
+}
 function startSynth(volOverride) {
   stopSynth();
   try {
@@ -1115,13 +1147,11 @@ function prepareLetter() {
 }
 
 /* ============================================================
- * 3. 水乡古镇除夕夜 Canvas 引擎
- *    - 墨蓝暮红渐变天幕 + 弯月 + 星海 + 偶发流星
- *    - 水乡古镇飞檐阁楼 + 石拱桥 + 沿岸朱红暖金灯笼
- *    - 千盏缓缓升空的暖光孔明灯（视差飘摇）
- *    - 实拍级长曝光烟花（暖金垂柳/朱红牡丹/蜜桃菊花/爱心）+ 彩色烟云 + 桥畔排炮喷泉
- *    - 高光泽液态水波实时镜像倒影（天空+烟花+孔明灯+光环+岸灯同步倒映）
- *    - 前景暗香红梅枝剪影 + 河畔系泊乌篷小舟（船头一盏暖红小灯）
+ * 3. 紫禁雪夜 · 故宫飞檐红墙除夕 Canvas 引擎
+ *    - 绯红紫金雪夜天幕 + 团圆雪月光晕 + 轻云星海
+ *    - 远景故宫角楼 + 覆雪太和殿重檐琉璃瓦 + 暖光雕花宫窗 + 垂檐摇曳红灯笼
+ *    - 前景覆雪汉白玉望柱雕栏 + 覆雪青石宫道 + 右上傲雪红梅枝
+ *    - 85 片多景深漫天柔雪飘落 + 烟花实时照亮覆雪屋檐与宫道
  * ============================================================ */
 const PI = Math.PI, TAU = PI * 2, rand = (a, b) => a + (b - a) * Math.random();
 const sat = x => Math.max(0, Math.min(1, x));
@@ -1136,10 +1166,10 @@ const magic = $('magic').getContext('2d');
 const townCanvas = document.createElement('canvas'), tCtx = townCanvas.getContext('2d');
 const fgCanvas = document.createElement('canvas'), fgCtx = fgCanvas.getContext('2d');
 const fwCanvas = document.createElement('canvas'), fwCtx = fwCanvas.getContext('2d');
-const reflectCanvas = document.createElement('canvas'), reflectCtx = reflectCanvas.getContext('2d');
 
-let W = 0, H = 0, U = 0, D = 1, shore = 0, reflectW = 220, reflectH = 220;
-let stars = [], shoreLights = [], skyLanterns = [], smokeClouds = [], readingZones = [];
+let W = 0, H = 0, U = 0, D = 1, shore = 0;
+let stars = [], corridorLanterns = [], snowflakes = [], smokeClouds = [], readingZones = [];
+let lastClockTick = -1;
 const fx = [];
 const LIMIT = 720;
 
@@ -1176,252 +1206,300 @@ function glowStar(c, x, y, r, col, alpha = 1) {
   c.save(); c.globalAlpha = alpha; glint(c, x, y, r, '#fff2c8'); c.restore();
 }
 
-// 绘制水乡古镇除夕夜景静态层（天空 + 远山飞檐古镇石拱桥 + 前景梅枝乌篷船）
+// 绘制「雪夜故宫 · 紫禁飞檐红墙」静态建筑与天幕层
 function buildLandscape() {
-  let seed = 20270206;
+  let seed = 20270217;
   const r = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
   const s = U / 390;
-  shore = Math.round(.748 * H);
-  const mx = W * .82, my = H * .092;
+  shore = Math.round(.785 * H); // 屋檐与烟花安全下边界
+  const baseY = Math.round(.845 * H);
+  const mx = W * .79, my = H * .108;
 
-  // 1) 墨蓝到暮霞紫红天幕
-  const skyG = bg.createLinearGradient(0, 0, 0, shore + 2);
-  skyG.addColorStop(0, '#070615');
-  skyG.addColorStop(.26, '#120e28');
-  skyG.addColorStop(.56, '#231634');
-  skyG.addColorStop(.82, '#411f38');
-  skyG.addColorStop(.95, '#6a2d3d');
-  skyG.addColorStop(1, '#8c3f42');
+  // 1) 绯红墨金雪夜天幕（与以往深蓝湖景完全区隔的故宫雪夜氛围）
+  const skyG = bg.createLinearGradient(0, 0, 0, H);
+  skyG.addColorStop(0, '#13050c');
+  skyG.addColorStop(.26, '#230914');
+  skyG.addColorStop(.54, '#41111e');
+  skyG.addColorStop(.74, '#6d1e25');
+  skyG.addColorStop(.84, '#983529');
+  skyG.addColorStop(1, '#26080d');
   bg.fillStyle = skyG;
-  bg.fillRect(0, 0, W, shore + 2);
+  bg.fillRect(0, 0, W, H);
 
-  // 河面基底
-  const wG = bg.createLinearGradient(0, shore, 0, H);
-  wG.addColorStop(0, '#2b1930'); wG.addColorStop(.45, '#130c22'); wG.addColorStop(1, '#070512');
-  bg.fillStyle = wG; bg.fillRect(0, shore, W, H - shore);
-
-  // 柔和地平线万家灯火暖雾（全天幕无硬边接缝）
+  // 宫殿背后温暖琉璃华灯天际辉光（无硬边）
   bg.save(); bg.globalCompositeOperation = 'screen';
-  const haze = bg.createRadialGradient(W * .5, shore, U * .05, W * .5, shore, Math.max(W, shore) * .95);
-  haze.addColorStop(0, 'rgba(255,172,118,.26)');
-  haze.addColorStop(.45, 'rgba(186,88,108,.12)');
+  const haze = bg.createRadialGradient(W * .5, baseY - 12 * s, U * .06, W * .5, baseY - 12 * s, Math.max(W, H) * .72);
+  haze.addColorStop(0, 'rgba(255,176,104,.32)');
+  haze.addColorStop(.38, 'rgba(218,78,62,.16)');
+  haze.addColorStop(.72, 'rgba(128,28,48,.06)');
   haze.addColorStop(1, 'rgba(0,0,0,0)');
-  bg.fillStyle = haze; bg.fillRect(0, 0, W, shore + 2);
+  bg.fillStyle = haze; bg.fillRect(0, 0, W, H);
   bg.restore();
 
-  // 一弯柔和暖月
-  glow(bg, mx, my, 48 * s, '#ffd28c', .14); glow(bg, mx, my, 22 * s, '#ffe4a6', .22);
-  bg.save(); bg.translate(mx, my); bg.rotate(-.48); bg.scale(s, s);
-  bg.shadowColor = '#ffd994'; bg.shadowBlur = 7 * s * D; bg.fillStyle = '#fff3ce';
-  bg.beginPath(); bg.moveTo(3, -14); bg.bezierCurveTo(-18, -11, -11, 19, 10, 9);
-  bg.bezierCurveTo(1.5, 20, -16, 15, -16, 1); bg.bezierCurveTo(-16, -9, -6, -17, 3, -14);
-  bg.fill(); bg.restore();
+  // 团圆雪月光晕（柔和满月 + 淡云轻掩）
+  glow(bg, mx, my, 74 * s, '#ffd8a8', .14);
+  glow(bg, mx, my, 36 * s, '#ffe7be', .24);
+  const moonG = bg.createRadialGradient(mx - 4 * s, my - 4 * s, 2 * s, mx, my, 16 * s);
+  moonG.addColorStop(0, '#fffdf4'); moonG.addColorStop(.72, '#ffe8be'); moonG.addColorStop(1, 'rgba(255,216,160,0)');
+  bg.fillStyle = moonG; bg.beginPath(); bg.arc(mx, my, 16 * s, 0, TAU); bg.fill();
+  // 轻掩雪月的两缕流云
+  bg.save(); bg.globalAlpha = .24; bg.fillStyle = '#36111c';
+  bg.beginPath(); bg.ellipse(mx + 14 * s, my + 7 * s, 32 * s, 6.5 * s, -.08, 0, TAU); bg.fill();
+  bg.beginPath(); bg.ellipse(mx - 18 * s, my + 12 * s, 26 * s, 5 * s, .06, 0, TAU); bg.fill();
+  bg.restore();
 
-  // 2) 独立古镇剪影层（远山 + 江南粉墙黛瓦飞檐阁楼 + 中央石拱桥 + 沿岸红金灯笼）
+  // 2) 层叠紫禁宫阙层（远景角楼 + 覆雪太和殿重檐 + 朱红宫墙 + 汉白玉雕栏 + 覆雪宫道）
   tCtx.setTransform(D, 0, 0, D, 0, 0);
   tCtx.clearRect(0, 0, W, H);
+  corridorLanterns = [];
 
-  // 远山柔黛轮廓
-  const drawHill = (col, peaks, baseH) => {
-    tCtx.beginPath(); tCtx.moveTo(0, shore + 2);
-    for (let x = 0; x <= W + 3; x += 3) {
-      const nx = x / W;
-      let h = baseH;
-      for (const [px, ph, pw] of peaks) {
-        const d = (nx - px) / pw;
-        h += ph * Math.exp(-d * d);
-      }
-      tCtx.lineTo(x, shore - Math.max(4 * s, shore * h + Math.sin(nx * 18) * 2 * s));
-    }
-    tCtx.lineTo(W + 3, shore + 2); tCtx.closePath();
-    tCtx.fillStyle = col; tCtx.fill();
-  };
-  drawHill('#261733', [[.14, .095, .18], [.84, .105, .18], [.48, .042, .22]], .016);
-  drawHill('#160d24', [[.06, .085, .14], [.28, .062, .12], [.76, .08, .13], [.94, .078, .12]], .01);
-
-  // 辅助绘制中式飞檐屋顶
-  function drawPagodaRoof(cx, y, w, h) {
+  // 绘制覆雪中式庑殿/歇山飞檐屋顶（金瓦暗底 + 柔和白雪覆顶 + 暖金正脊）
+  function drawSnowRoof(cx, topY, topW, botW, h, fillDark, snowDepth = .46) {
+    const tL = cx - topW * .5, tR = cx + topW * .5;
+    const bL = cx - botW * .5, bR = cx + botW * .5;
+    // 飞檐主屋面
     tCtx.beginPath();
-    tCtx.moveTo(cx - w * .58, y + h);
-    tCtx.quadraticCurveTo(cx - w * .28, y + h * .55, cx, y);
-    tCtx.quadraticCurveTo(cx + w * .28, y + h * .55, cx + w * .58, y + h);
-    tCtx.quadraticCurveTo(cx, y + h * .82, cx - w * .58, y + h);
-    tCtx.closePath(); tCtx.fill();
-  }
+    tCtx.moveTo(tL, topY);
+    tCtx.lineTo(tR, topY);
+    tCtx.quadraticCurveTo(tR + (bR - tR) * .45, topY + h * .78, bR + 6 * s, topY + h - 3 * s);
+    tCtx.quadraticCurveTo(bR - 4 * s, topY + h + 4 * s, bR - 12 * s, topY + h + 2 * s);
+    tCtx.lineTo(bL + 12 * s, topY + h + 2 * s);
+    tCtx.quadraticCurveTo(bL + 4 * s, topY + h + 4 * s, bL - 6 * s, topY + h - 3 * s);
+    tCtx.quadraticCurveTo(tL + (bL - tL) * .45, topY + h * .78, tL, topY);
+    tCtx.closePath();
+    tCtx.fillStyle = fillDark; tCtx.fill();
 
-  shoreLights = [];
-  const addShoreLantern = (lx, ly, isRed, isBeacon) => {
-    const size = (isBeacon ? 1.8 : 1.05 + r() * .55) * s;
-    const col = isRed ? '#ff6c5c' : '#ffdb8a';
-    const glowR = size * (isBeacon ? 7.2 : 4.2);
-    shoreLights.push({ x: lx, y: ly, size, col, glowR, beacon: isBeacon, phase: r() * TAU, speed: 1.3 + r() * 2.1 });
-    tCtx.save(); tCtx.globalCompositeOperation = 'lighter';
-    glow(tCtx, lx, ly, glowR, col, isBeacon ? .62 : .42);
-    tCtx.globalAlpha = .96;
-    disc(tCtx, lx, ly, size * .68, isRed ? '#ffb49e' : '#fff8e2');
+    // 屋顶覆雪高光层（上层柔白积雪 + 琉璃瓦楞）
+    const sg = tCtx.createLinearGradient(0, topY, 0, topY + h);
+    sg.addColorStop(0, 'rgba(255,244,232,.92)');
+    sg.addColorStop(snowDepth, 'rgba(232,196,196,.72)');
+    sg.addColorStop(Math.min(.95, snowDepth + .28), 'rgba(168,94,94,.16)');
+    sg.addColorStop(1, 'rgba(82,22,28,0)');
+    tCtx.save(); tCtx.clip();
+    tCtx.fillStyle = sg;
+    tCtx.fillRect(bL - 10 * s, topY - 2, botW + 20 * s, h + 6);
+    // 瓦楞细线
+    tCtx.strokeStyle = 'rgba(255,220,168,.18)'; tCtx.lineWidth = .7 * s;
+    const ribs = Math.max(8, Math.round(botW / (8 * s)));
+    for (let i = 1; i < ribs; i++) {
+      const u = i / ribs;
+      tCtx.beginPath();
+      tCtx.moveTo(mix(tL, tR, u), topY + 1);
+      tCtx.lineTo(mix(bL, bR, u), topY + h + 1);
+      tCtx.stroke();
+    }
     tCtx.restore();
-  };
 
-  // 左侧江南飞檐阁楼群（0 ~ 0.34W）
-  tCtx.fillStyle = '#0c0819';
-  const leftBldgs = [
-    [.04, 34, 24], [.11, 46, 30], [.19, 32, 26], [.26, 24, 22]
+    // 正脊鎏金线与两端翘角吻兽
+    tCtx.strokeStyle = '#f5ca82'; tCtx.lineWidth = 1.6 * s;
+    tCtx.beginPath(); tCtx.moveTo(tL - 1 * s, topY); tCtx.lineTo(tR + 1 * s, topY); tCtx.stroke();
+    tCtx.fillStyle = '#f5ca82';
+    tCtx.fillRect(tL - 2 * s, topY - 4.5 * s, 2.8 * s, 5 * s);
+    tCtx.fillRect(tR - .8 * s, topY - 4.5 * s, 2.8 * s, 5 * s);
+  }
+
+  // 远景薄雾宫墙与左远景故宫角楼（三层十字歇山顶标志性剪影）
+  tCtx.fillStyle = '#260a14';
+  tCtx.fillRect(0, baseY - 26 * s, W, 30 * s);
+  const ctX = W * .15, ctY = baseY - 24 * s;
+  tCtx.fillStyle = '#2c0b15';
+  tCtx.fillRect(ctX - 24 * s, ctY - 18 * s, 48 * s, 22 * s);
+  drawSnowRoof(ctX, ctY - 30 * s, 30 * s, 68 * s, 14 * s, '#2d0c16', .42);
+  tCtx.fillStyle = '#2c0b15';
+  tCtx.fillRect(ctX - 15 * s, ctY - 44 * s, 30 * s, 15 * s);
+  drawSnowRoof(ctX, ctY - 58 * s, 18 * s, 48 * s, 15 * s, '#290a14', .45);
+  drawSnowRoof(ctX, ctY - 72 * s, 6 * s, 28 * s, 14 * s, '#250912', .5);
+  tCtx.fillStyle = '#f5ca82'; tCtx.fillRect(ctX - 1 * s, ctY - 82 * s, 2 * s, 11 * s);
+  // 角楼暖光窗
+  tCtx.fillStyle = 'rgba(255,198,116,.58)';
+  for (let i = -1; i <= 1; i++) tCtx.fillRect(ctX + i * 9 * s - 2 * s, ctY - 12 * s, 4 * s, 7 * s);
+
+  // 右远景偏殿重檐剪影
+  const rdX = W * .86, rdY = baseY - 20 * s;
+  tCtx.fillStyle = '#260a14';
+  tCtx.fillRect(rdX - 38 * s, rdY - 20 * s, 76 * s, 24 * s);
+  drawSnowRoof(rdX, rdY - 38 * s, 44 * s, 96 * s, 20 * s, '#2b0b15', .44);
+  tCtx.fillStyle = 'rgba(255,196,112,.52)';
+  for (let i = -2; i <= 2; i++) tCtx.fillRect(rdX + i * 13 * s - 2.2 * s, rdY - 13 * s, 4.4 * s, 8 * s);
+
+  // 中央主殿：覆雪重檐太和殿（气势磅礴，暖金宫灯点亮殿廊）
+  const hX = W * .50, hY = baseY - 6 * s;
+  const hW = Math.min(W * .66, 250 * s);
+  // 殿身朱红柱廊
+  const hallGrad = tCtx.createLinearGradient(0, hY - 46 * s, 0, hY);
+  hallGrad.addColorStop(0, '#3e0a12'); hallGrad.addColorStop(1, '#22060b');
+  tCtx.fillStyle = hallGrad;
+  tCtx.fillRect(hX - hW * .42, hY - 42 * s, hW * .84, 44 * s);
+  // 殿内温暖雕花格扇门窗（透出除夕夜暖金灯火）
+  for (let i = -3; i <= 3; i++) {
+    const wx = hX + i * (hW * .108), ww = hW * .062, wh = 16 * s;
+    const wg = tCtx.createLinearGradient(0, hY - 22 * s, 0, hY - 4 * s);
+    wg.addColorStop(0, '#ffd484'); wg.addColorStop(1, '#d96934');
+    tCtx.fillStyle = wg;
+    tCtx.fillRect(wx - ww / 2, hY - 21 * s, ww, wh);
+    glow(tCtx, wx, hY - 13 * s, 16 * s, '#ff9d4a', .22);
+    // 红色廊柱
+    tCtx.fillStyle = '#5a0e16';
+    tCtx.fillRect(wx - ww / 2 - 2.6 * s, hY - 24 * s, 2.2 * s, 22 * s);
+  }
+  // 下层重檐屋顶（覆雪）
+  drawSnowRoof(hX, hY - 46 * s, hW * .68, hW * 1.06, 24 * s, '#360d17', .46);
+  // 上层重檐殿身与匾额（金边红底暖光匾）
+  tCtx.fillStyle = '#330a12';
+  tCtx.fillRect(hX - hW * .27, hY - 62 * s, hW * .54, 17 * s);
+  tCtx.fillStyle = '#751218'; tCtx.strokeStyle = '#f5cc82'; tCtx.lineWidth = 1.1 * s;
+  tCtx.fillRect(hX - 11 * s, hY - 56 * s, 22 * s, 10 * s);
+  tCtx.strokeRect(hX - 11 * s, hY - 56 * s, 22 * s, 10 * s);
+  // 上层覆雪庑殿主顶
+  drawSnowRoof(hX, hY - 84 * s, hW * .36, hW * .76, 24 * s, '#2e0a14', .54);
+
+  // 记录大殿与偏殿屋檐下垂挂的摇曳红宫灯位置（主循环实时渲染摇曳烛光）
+  const eavePts = [
+    [hX - hW * .44, hY - 22 * s, 1.05], [hX - hW * .24, hY - 22 * s, .95],
+    [hX + hW * .24, hY - 22 * s, .95], [hX + hW * .44, hY - 22 * s, 1.05],
+    [ctX - 24 * s, ctY - 16 * s, .8], [ctX + 24 * s, ctY - 16 * s, .8],
+    [rdX - 34 * s, rdY - 18 * s, .85], [rdX + 34 * s, rdY - 18 * s, .85]
   ];
-  for (const [nx, h0, w0] of leftBldgs) {
-    const bx = nx * W, bw = w0 * s, bh = h0 * s;
-    tCtx.fillRect(bx - bw / 2, shore - bh, bw, bh + 2);
-    drawPagodaRoof(bx, shore - bh - 11 * s, bw * 1.25, 13 * s);
-    // 暖色雕花窗格
-    tCtx.fillStyle = '#ffb86888';
-    for (let wy = shore - bh + 6 * s; wy < shore - 6 * s; wy += 9 * s) {
-      tCtx.fillRect(bx - bw * .24, wy, 3.2 * s, 4.2 * s);
-      tCtx.fillRect(bx + bw * .12, wy, 3.2 * s, 4.2 * s);
-    }
-    tCtx.fillStyle = '#0c0819';
-    addShoreLantern(bx - bw * .45, shore - bh + 3 * s, true, false);
-    addShoreLantern(bx + bw * .45, shore - bh + 3 * s, true, false);
-  }
-  // 左侧标志性三层望江楼阁
-  const px1 = W * .15, py1 = shore;
-  tCtx.fillStyle = '#0b0717';
-  tCtx.fillRect(px1 - 15 * s, py1 - 58 * s, 30 * s, 58 * s);
-  drawPagodaRoof(px1, py1 - 69 * s, 44 * s, 12 * s);
-  tCtx.fillRect(px1 - 10 * s, py1 - 78 * s, 20 * s, 12 * s);
-  drawPagodaRoof(px1, py1 - 92 * s, 32 * s, 14 * s);
-  tCtx.fillRect(px1 - 1 * s, py1 - 100 * s, 2 * s, 9 * s);
-  addShoreLantern(px1, py1 - 52 * s, false, true);
-  addShoreLantern(px1 - 16 * s, py1 - 57 * s, true, false);
-  addShoreLantern(px1 + 16 * s, py1 - 57 * s, true, false);
-
-  // 右侧古镇水榭群（0.66W ~ 1.0W）
-  const rightBldgs = [
-    [.73, 28, 24], [.81, 42, 30], [.89, 50, 28], [.96, 34, 24]
-  ];
-  for (const [nx, h0, w0] of rightBldgs) {
-    const bx = nx * W, bw = w0 * s, bh = h0 * s;
-    tCtx.fillStyle = '#0c0819';
-    tCtx.fillRect(bx - bw / 2, shore - bh, bw, bh + 2);
-    drawPagodaRoof(bx, shore - bh - 11 * s, bw * 1.25, 13 * s);
-    tCtx.fillStyle = '#ffb86888';
-    for (let wy = shore - bh + 6 * s; wy < shore - 6 * s; wy += 9 * s) {
-      tCtx.fillRect(bx - bw * .22, wy, 3.2 * s, 4.2 * s);
-      tCtx.fillRect(bx + bw * .12, wy, 3.2 * s, 4.2 * s);
-    }
-    addShoreLantern(bx - bw * .42, shore - bh + 3 * s, true, false);
-    addShoreLantern(bx + bw * .42, shore - bh + 3 * s, true, false);
-  }
-  addShoreLantern(W * .88, shore - 44 * s, false, true);
-
-  // 中央江南单孔石拱桥（横跨水湾，连接东西岸灯火）
-  const brL = W * .30, brR = W * .70, brMid = W * .50, archH = 26 * s;
-  tCtx.fillStyle = '#0a0616';
-  tCtx.beginPath();
-  tCtx.moveTo(brL, shore + 2);
-  tCtx.quadraticCurveTo(brMid, shore - archH - 12 * s, brR, shore + 2);
-  tCtx.lineTo(brR, shore + 2);
-  tCtx.lineTo(brMid + 46 * s, shore + 2);
-  tCtx.arc(brMid, shore + 2, 46 * s, 0, PI, true);
-  tCtx.lineTo(brL, shore + 2);
-  tCtx.closePath();
-  tCtx.fill();
-  // 拱桥石栏与沿桥暖灯
-  for (let i = 0; i <= 8; i++) {
-    const u = i / 8;
-    const lx = mix(brL + 8 * s, brR - 8 * s, u);
-    const ly = shore - Math.sin(u * PI) * (archH + 2 * s) - 4 * s;
-    addShoreLantern(lx, ly, i % 2 === 0, i === 4);
+  for (let i = 0; i < eavePts.length; i++) {
+    const [lx, ly, sc] = eavePts[i];
+    corridorLanterns.push({ x: lx, y: ly, sc: sc * s, phase: i * 1.15 + r() * TAU });
   }
 
-  // 沿岸补充细碎河岸灯火（制造倒影金色光柱）
-  for (let i = 0; i < 36; i++) {
-    const lx = r() * W;
-    if (lx > W * .36 && lx < W * .64) continue;
-    addShoreLantern(lx, shore - 2 * s - r() * 6 * s, r() < .35, i % 8 === 0);
+  // 3) 宫墙 + 汉白玉雕栏 + 覆雪青石宫道（彻底替换湖水，高雅故宫雪景收尾）
+  const wallTop = baseY - 2 * s;
+  // 朱红宫墙基底
+  const wallG = tCtx.createLinearGradient(0, wallTop, 0, H);
+  wallG.addColorStop(0, '#5a1018');
+  wallG.addColorStop(.32, '#3c0a11');
+  wallG.addColorStop(.52, '#220912');
+  wallG.addColorStop(1, '#12060d');
+  tCtx.fillStyle = wallG;
+  tCtx.fillRect(0, wallTop, W, H - wallTop);
+
+  // 汉白玉三层石阶与雕花望柱栏杆（y = baseY + 14*s）
+  const balY = Math.round(.882 * H), balH = Math.round(.042 * H);
+  // 栏杆底座与上枋（柔和月光暖玉色，与雪夜宫墙自然融合）
+  const jadeG = tCtx.createLinearGradient(0, balY, 0, balY + balH);
+  jadeG.addColorStop(0, '#c6a7a4'); jadeG.addColorStop(.45, '#8a686e'); jadeG.addColorStop(1, '#442832');
+  tCtx.fillStyle = jadeG;
+  tCtx.fillRect(0, balY, W, 3.2 * s);
+  tCtx.fillRect(0, balY + balH - 4 * s, W, 4.5 * s);
+  // 顶部松软白雪覆顶
+  tCtx.fillStyle = 'rgba(255,244,238,.74)';
+  tCtx.fillRect(0, balY - 1.8 * s, W, 2.2 * s);
+  // 望柱与雕花栏板
+  const postStep = Math.max(26 * s, W / 11);
+  for (let px = postStep * .5; px < W + postStep; px += postStep) {
+    // 栏板透空暖底
+    tCtx.fillStyle = 'rgba(178,136,138,.18)';
+    tCtx.fillRect(px - postStep * .42, balY + 4 * s, postStep * .84, balH - 9 * s);
+    tCtx.strokeStyle = 'rgba(232,200,196,.28)'; tCtx.lineWidth = .8 * s;
+    tCtx.strokeRect(px - postStep * .34, balY + 6.5 * s, postStep * .68, balH - 14 * s);
+    // 莲花望柱
+    tCtx.fillStyle = jadeG;
+    tCtx.fillRect(px - 3.0 * s, balY - 7.5 * s, 6.0 * s, balH + 7.5 * s);
+    tCtx.beginPath(); tCtx.arc(px, balY - 9 * s, 3.8 * s, 0, TAU); tCtx.fill();
+    // 望柱帽顶小雪球
+    tCtx.fillStyle = 'rgba(255,248,244,.82)';
+    tCtx.beginPath(); tCtx.ellipse(px, balY - 11 * s, 3.4 * s, 1.7 * s, 0, 0, TAU); tCtx.fill();
   }
 
-  // 3) 前景装饰层：右下河面系泊乌篷小舟（船头一盏红金灯笼）+ 顶部两侧轻柔梅枝剪影
+  // 下方覆雪青石宫道（透视石砖纹 + 温柔雪地暖光）
+  const yardY = balY + balH;
+  const yardG = tCtx.createLinearGradient(0, yardY, 0, H);
+  yardG.addColorStop(0, '#3a222b');
+  yardG.addColorStop(.38, '#26141e');
+  yardG.addColorStop(1, '#150810');
+  tCtx.fillStyle = yardG;
+  tCtx.fillRect(0, yardY, W, H - yardY);
+  // 覆雪反光微尘与青石透视线
+  tCtx.save();
+  tCtx.strokeStyle = 'rgba(255,228,214,.11)'; tCtx.lineWidth = .8 * s;
+  for (let i = -5; i <= 5; i++) {
+    tCtx.beginPath();
+    tCtx.moveTo(W * .5 + i * 24 * s, yardY);
+    tCtx.lineTo(W * .5 + i * 74 * s, H);
+    tCtx.stroke();
+  }
+  for (let j = 1; j <= 4; j++) {
+    const ry = yardY + Math.pow(j / 4, 1.45) * (H - yardY);
+    tCtx.beginPath(); tCtx.moveTo(0, ry); tCtx.lineTo(W, ry); tCtx.stroke();
+  }
+  // 宫道雪面柔暖中心晕光
+  const snowGlow = tCtx.createRadialGradient(W * .5, yardY + 6 * s, 8 * s, W * .5, yardY + 14 * s, W * .55);
+  snowGlow.addColorStop(0, 'rgba(255,212,174,.22)');
+  snowGlow.addColorStop(.55, 'rgba(218,124,112,.09)');
+  snowGlow.addColorStop(1, 'rgba(0,0,0,0)');
+  tCtx.fillStyle = snowGlow; tCtx.fillRect(0, yardY, W, H - yardY);
+  tCtx.restore();
+
+  // 4) 前景装饰层：右上角「傲雪红梅斜枝」+ 右下近景微露朱漆飞檐一角
   fgCtx.setTransform(D, 0, 0, D, 0, 0);
   fgCtx.clearRect(0, 0, W, H);
-  // 乌篷小舟（位于右下方 H*0.91，不遮挡左下工具栏与中心烟花倒影）
+  // 右上傲雪红梅枝（与左上方文案安全错开）
   fgCtx.save();
-  const bx = W * .72, by = H * .915;
-  fgCtx.translate(bx, by); fgCtx.scale(s, s);
-  // 船身
-  fgCtx.fillStyle = '#090614';
-  fgCtx.beginPath();
-  fgCtx.moveTo(-62, -4);
-  fgCtx.quadraticCurveTo(-30, 14, 58, 8);
-  fgCtx.quadraticCurveTo(72, 2, 78, -9);
-  fgCtx.quadraticCurveTo(18, 2, -62, -4);
-  fgCtx.closePath(); fgCtx.fill();
-  // 乌篷
-  fgCtx.fillStyle = '#120a1f';
-  fgCtx.beginPath();
-  fgCtx.moveTo(-26, -2);
-  fgCtx.quadraticCurveTo(-22, -28, 6, -29);
-  fgCtx.quadraticCurveTo(32, -28, 36, -1);
-  fgCtx.closePath(); fgCtx.fill();
-  // 篷内微暖灯影与船头挑灯
-  fgCtx.strokeStyle = '#ffbe7a99'; fgCtx.lineWidth = 1;
-  fgCtx.beginPath(); fgCtx.moveTo(-26, -2); fgCtx.quadraticCurveTo(-22, -28, 6, -29); fgCtx.stroke();
-  fgCtx.strokeStyle = '#1a0f24'; fgCtx.lineWidth = 1.6;
-  fgCtx.beginPath(); fgCtx.moveTo(-54, -4); fgCtx.quadraticCurveTo(-62, -24, -72, -22); fgCtx.stroke();
-  glow(fgCtx, -72, -16, 26, '#ff7e42', .48);
-  const boatLan = fgCtx.createRadialGradient(-72, -15.5, .8, -72, -16, 6);
-  boatLan.addColorStop(0, '#fff4c2'); boatLan.addColorStop(.45, '#e84828'); boatLan.addColorStop(1, '#68080e');
-  fgCtx.fillStyle = boatLan;
-  fgCtx.beginPath(); fgCtx.ellipse(-72, -16, 5.2, 4.4, 0, 0, TAU); fgCtx.fill();
-  fgCtx.fillStyle = '#38090d'; fgCtx.fillRect(-74.4, -20.8, 4.8, 1.4); fgCtx.fillRect(-74.2, -12.2, 4.4, 1.3);
-  fgCtx.strokeStyle = '#c82a24'; fgCtx.lineWidth = .9;
-  fgCtx.beginPath(); fgCtx.moveTo(-72, -11); fgCtx.lineTo(-72, -7.2); fgCtx.stroke();
-  fgCtx.restore();
-
-  // 左上角轻盈红梅斜枝剪影（仅点缀边缘，不碰文案）
-  fgCtx.save();
-  fgCtx.strokeStyle = '#12091c'; fgCtx.lineCap = 'round';
-  fgCtx.lineWidth = 2.6 * s;
-  fgCtx.beginPath(); fgCtx.moveTo(-6, H * .04);
-  fgCtx.quadraticCurveTo(W * .11, H * .07, W * .21, H * .035); fgCtx.stroke();
-  fgCtx.lineWidth = 1.5 * s;
-  fgCtx.beginPath(); fgCtx.moveTo(W * .09, H * .06);
-  fgCtx.quadraticCurveTo(W * .14, H * .095, W * .18, H * .105); fgCtx.stroke();
-  const blossoms = [[.05, .048], [.11, .063], [.16, .045], [.20, .036], [.14, .086], [.18, .103]];
-  for (const [nx, ny] of blossoms) {
-    glow(fgCtx, nx * W, ny * H, 7 * s, '#ff8298', .32);
-    disc(fgCtx, nx * W, ny * H, 2.3 * s, '#ffb8c2');
-    disc(fgCtx, nx * W, ny * H, .9 * s, '#ffe8a8');
+  fgCtx.strokeStyle = '#240b12'; fgCtx.lineCap = 'round';
+  fgCtx.lineWidth = 3.2 * s;
+  fgCtx.beginPath(); fgCtx.moveTo(W + 6, H * .045);
+  fgCtx.quadraticCurveTo(W * .88, H * .085, W * .75, H * .042); fgCtx.stroke();
+  fgCtx.lineWidth = 1.9 * s;
+  fgCtx.beginPath(); fgCtx.moveTo(W * .91, H * .068);
+  fgCtx.quadraticCurveTo(W * .84, H * .108, W * .78, H * .128); fgCtx.stroke();
+  fgCtx.lineWidth = 1.3 * s;
+  fgCtx.beginPath(); fgCtx.moveTo(W * .85, H * .062);
+  fgCtx.quadraticCurveTo(W * .80, H * .038, W * .77, H * .022); fgCtx.stroke();
+  // 枝头积雪细边
+  fgCtx.strokeStyle = 'rgba(255,244,238,.62)'; fgCtx.lineWidth = 1.1 * s;
+  fgCtx.beginPath(); fgCtx.moveTo(W - 4, H * .047);
+  fgCtx.quadraticCurveTo(W * .88, H * .082, W * .79, H * .055); fgCtx.stroke();
+  // 五瓣傲雪红梅花朵
+  const plumPts = [[.95, .054, 1.05], [.89, .072, 1.15], [.83, .064, .95], [.77, .046, 1.0], [.85, .102, 1.1], [.79, .124, .9], [.78, .026, .82]];
+  for (const [nx, ny, sc] of plumPts) {
+    const px = nx * W, py = ny * H, pr = 3.6 * sc * s;
+    glow(fgCtx, px, py, pr * 3.4, '#ff687c', .34);
+    fgCtx.fillStyle = '#e84d68';
+    for (let k = 0; k < 5; k++) {
+      const a = k * TAU / 5 + nx * 10;
+      fgCtx.beginPath(); fgCtx.arc(px + Math.cos(a) * pr * .65, py + Math.sin(a) * pr * .65, pr * .58, 0, TAU); fgCtx.fill();
+    }
+    disc(fgCtx, px, py, pr * .36, '#ffe89c');
   }
   fgCtx.restore();
 
-  // 4) 星空与远景孔明灯数组
-  stars = Array.from({ length: 150 }, (_, i) => ({
-    x: r() * W, y: r() ** 1.25 * shore * .84,
-    size: (i % 13 === 0 ? 2.4 + r() * 1.6 : .35 + r() * .85) * s,
+  // 5) 星空与 85 片多景深漫天柔雪数组
+  stars = Array.from({ length: 110 }, (_, i) => ({
+    x: r() * W, y: r() ** 1.3 * shore * .74,
+    size: (i % 13 === 0 ? 2.2 + r() * 1.4 : .35 + r() * .8) * s,
     phase: r() * TAU, speed: .7 + r() * 1.5, glint: i % 13 === 0
   }));
 
-  skyLanterns = Array.from({ length: 14 }, (_, i) => ({
-    x: r() * W, y: rand(shore * .12, shore * .92),
-    scale: (i < 6 ? rand(.45, .75) : rand(.72, 1.15)) * s,
-    vy: -rand(7, 15) * s,
-    swayAmp: rand(8, 20) * s, swayFreq: rand(.35, .75),
-    phase: r() * TAU, flicker: r() * TAU,
-    extra: i >= 7 // 强灯火模式下展示全部 14 盏，弱模式展示 7 盏
-  }));
+  snowflakes = Array.from({ length: 86 }, (_, i) => {
+    const depth = i < 34 ? .45 + r() * .35 : (i < 70 ? .8 + r() * .45 : 1.3 + r() * .6);
+    return {
+      x: r() * W, y: r() * H,
+      r: (.9 + depth * 1.45) * s,
+      vy: (16 + depth * 26) * s,
+      vx: (-8 - depth * 10) * s,
+      swayAmp: (6 + depth * 12) * s,
+      swayFreq: .5 + r() * .9,
+      phase: r() * TAU,
+      alpha: .28 + Math.min(.62, depth * .36),
+      warm: i % 5 === 0,
+      extra: i >= 44
+    };
+  });
 }
 
 function resize() {
   const rect = body.getBoundingClientRect();
   W = rect.width; H = rect.height; U = Math.min(W, H * .63); D = Math.min(devicePixelRatio || 1, 2);
-  shore = Math.round(.748 * H);
+  shore = Math.round(.785 * H);
   for (const c of [bg, ctx, magic, tCtx, fgCtx]) {
     c.canvas.width = Math.round(W * D); c.canvas.height = Math.round(H * D);
     c.setTransform(D, 0, 0, D, 0, 0);
   }
   fwCanvas.width = Math.round(W * D); fwCanvas.height = Math.ceil((shore + 8) * D);
   fwCtx.setTransform(D, 0, 0, D, 0, 0);
-  reflectW = Math.max(220, Math.round(W * .6)); reflectH = Math.max(220, Math.round(shore * .6));
-  reflectCanvas.width = reflectW; reflectCanvas.height = reflectH;
 
   buildLandscape();
   for (const line of document.querySelectorAll('main > .line:not(#note)')) {
@@ -1892,113 +1970,214 @@ function renderCrest(t) {
   c.restore();
 }
 
+const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
 function renderCountdown(t) {
   const c = magic, unit = Math.min(W * .66, H * .42, 580);
-  const cx = W * (W / H < .8 ? .44 : .5), age = t - 11.8;
-  if (age < -.4 || age >= 3.15) return;
-  const titleA = span(age, -.4, .25) * (1 - span(age, 2.45, 3.1));
-  const n = Math.max(0, Math.min(2, Math.floor(age))), f = sat(age - n);
-  const a = span(age, -.2, 0) * (1 - span(age, 2.85, 3.12));
-  const r = unit * (.345 + .008 * Math.cos(TAU * f));
+  const cx = W * (W / H < .8 ? .44 : .5), cy = H * .365;
+  const age = t - 11.8;
+  if (age < -.45 || age >= 3.35) return;
 
-  c.save(); c.translate(cx, H * .358);
+  const titleA = span(age, -.45, .18) * (1 - span(age, 2.75, 3.3));
+  const a = span(age, -.32, .05) * (1 - span(age, 3.02, 3.34));
+  const r = unit * .37;
+
+  // 精确秒针跳动：age=0→57s, 1→58s, 2→59s, 3→00s (12点子时正中！)
+  const tickIdx = age < 0 ? -1 : Math.min(3, Math.floor(age));
+  const frac = age < 0 ? 0 : sat(age - Math.min(3, Math.floor(age)));
+  if (tickIdx >= 0 && tickIdx !== lastClockTick) {
+    lastClockTick = tickIdx;
+    playClockChime(tickIdx === 3);
+  }
+  // 机械表秒针微弹跳插值（带轻微过冲回弹，像真实机械座钟）
+  const springStep = u => {
+    const p = sat(u / .22);
+    return p >= 1 ? 1 : (1 - Math.pow(1 - p, 3) * Math.cos(p * PI * 1.4));
+  };
+  // 精准机械跳秒：age<0 停在 56s；age=0→57s, 1→58s, 2→59s, 3→60s(12点子时正中！)
+  const rawStep = age < 0 ? 56 : (age < 3 ? (56 + Math.floor(age) + springStep(age - Math.floor(age))) : (59 + springStep((age - 3) * 1.5)));
+  const secVal = Math.min(60, rawStep);
+  const secAng = (secVal / 60) * TAU - PI / 2;
+  const minVal = 59.82 + .18 * sat(age / 3);
+  const minAng = (minVal / 60) * TAU - PI / 2;
+  const hrAng = -PI / 2 - (1 - sat(age / 3)) * .035; // 指针在子时零点汇合
+
+  c.save(); c.translate(cx, cy);
+
+  // 顶部辞旧小标题
   c.globalAlpha = titleA; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffe9c6'; c.font = '500 ' + (unit * .088) + 'px ' + serif;
+  c.fillStyle = '#ffe9c6'; c.font = '500 ' + (unit * .084) + 'px ' + serif;
   c.shadowColor = '#ff8c42'; c.shadowBlur = 14 * D;
-  c.fillText(CONFIG.farewell, 0, -.52 * unit, unit);
+  c.fillText(CONFIG.farewell, 0, -r * 1.38, unit);
   c.shadowBlur = 0;
 
-  glow(c, 0, 0, unit * .48, '#d94854', .22 * a);
-  c.strokeStyle = '#ffd285'; c.lineWidth = .9;
-  for (const [sc, op] of [[1, .45], [1.06, .24], [.95, .34]]) {
-    c.beginPath(); c.globalAlpha = op * a; c.arc(0, 0, r * sc, 0, TAU); c.stroke();
-  }
-  const arc = TAU * sat(Math.max(age, 0) / 3);
-  c.beginPath(); c.arc(0, 0, r, -PI / 2, arc - PI / 2);
-  c.globalAlpha = a; c.strokeStyle = '#ffe7ad'; c.shadowColor = '#ff9d47'; c.shadowBlur = 8 * D; c.lineWidth = 2.4; c.stroke();
-  glowStar(c, r * Math.sin(arc), -r * Math.cos(arc), .03 * unit, '#ffba66', a);
+  // 1) 钟盘外晕与半透宫廷绛红鎏金表盘基底
+  glow(c, 0, 0, r * 1.65, '#c9343e', .26 * a);
+  glow(c, 0, 0, r * 1.15, '#ffaa4a', .22 * a);
+  const dialG = c.createRadialGradient(0, -r * .15, r * .08, 0, 0, r);
+  dialG.addColorStop(0, 'rgba(66,18,30,.72)');
+  dialG.addColorStop(.68, 'rgba(34,10,20,.68)');
+  dialG.addColorStop(1, 'rgba(18,5,12,.76)');
+  c.globalAlpha = a;
+  c.fillStyle = dialG;
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
 
-  c.globalAlpha = a * (.35 + .65 * span(f, 0, .15)) * (1 - .65 * span(f, .76, 1));
-  c.shadowColor = '#ff9e58'; c.shadowBlur = 22 * D;
-  c.font = 'italic ' + unit * (.54 - .08 * span(f, 0, .48)) + 'px Baskerville,"Times New Roman",serif';
-  c.fillStyle = '#ffebba';
-  c.fillText(String(3 - n), -unit * .01, unit * .036);
+  // 2) 每秒滴答向外扩散的金色钟声光波纹
+  if (tickIdx >= 0) {
+    const waveP = tickIdx === 3 ? sat((age - 3) / .35) : frac;
+    const waveR = r * (1.02 + waveP * (tickIdx === 3 ? .95 : .42));
+    c.save();
+    c.globalAlpha = a * (1 - waveP) * (tickIdx === 3 ? .85 : .55);
+    c.strokeStyle = tickIdx === 3 ? '#fff3c0' : '#ffd282';
+    c.lineWidth = (tickIdx === 3 ? 3.2 : 1.8) * (1 - waveP * .5);
+    c.beginPath(); c.arc(0, 0, waveR, 0, TAU); c.stroke();
+    c.restore();
+  }
+
+  // 3) 鎏金双层雕花表圈与 60 道精细秒刻度
+  c.strokeStyle = '#ffdf9a'; c.lineWidth = 2.1; c.globalAlpha = .88 * a;
+  c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+  c.strokeStyle = '#ffbe6a'; c.lineWidth = .9; c.globalAlpha = .48 * a;
+  c.beginPath(); c.arc(0, 0, r * 1.06, 0, TAU); c.stroke();
+  c.beginPath(); c.arc(0, 0, r * .92, 0, TAU); c.stroke();
+  c.beginPath(); c.arc(0, 0, r * .54, 0, TAU); c.stroke();
+
+  for (let i = 0; i < 60; i++) {
+    const ang = (i / 60) * TAU - PI / 2;
+    const major = i % 5 === 0;
+    const r0 = r * (major ? .87 : .905), r1 = r * .97;
+    c.strokeStyle = major ? '#ffeab6' : '#f2c17c';
+    c.lineWidth = major ? 1.8 : .85;
+    c.globalAlpha = (major ? .88 : .45) * a;
+    c.beginPath();
+    c.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+    c.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+    c.stroke();
+  }
+
+  // 4) 十二地支时辰刻度（高亮顶针「子」与 2027 丁未羊年「未」！）
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let i = 0; i < 12; i++) {
+    const ang = (i / 12) * TAU - PI / 2;
+    const tx = Math.cos(ang) * r * .74, ty = Math.sin(ang) * r * .74;
+    const isZi = i === 0, isWei = i === 7; // 未（羊年专属高光）
+    if (isWei || isZi) {
+      c.save(); c.globalAlpha = (isZi ? .9 : .78) * a;
+      c.strokeStyle = isZi ? '#fff0b8' : '#ffb862'; c.lineWidth = 1;
+      c.beginPath(); c.arc(tx, ty, r * .105, 0, TAU); c.stroke();
+      c.restore();
+    }
+    c.globalAlpha = (isZi ? 1 : (isWei ? .95 : .72)) * a;
+    c.fillStyle = isZi ? '#fff6ce' : (isWei ? '#ffd382' : '#f6d4a4');
+    c.font = (isZi || isWei ? '600 ' : '400 ') + (r * (isZi ? .155 : .125)) + 'px ' + serif;
+    c.fillText(BRANCHES[i], tx, ty);
+  }
+
+  // 5) 扫过的金色流光倒计时外弧（56s → 60s 冲刺子时）
+  const startArc = (56 / 60) * TAU - PI / 2;
+  c.save();
+  c.globalAlpha = .95 * a;
+  c.strokeStyle = '#ffebb2'; c.shadowColor = '#ff9842'; c.shadowBlur = 10 * D; c.lineWidth = 3.1;
+  c.beginPath(); c.arc(0, 0, r * 1.03, startArc, secAng); c.stroke();
+  glowStar(c, Math.cos(secAng) * r * 1.03, Math.sin(secAng) * r * 1.03, r * .075, '#ffbe66', a);
+  c.restore();
+
+  // 6) 时针、分针与细长鎏金秒针（零点三针汇聚正顶「子」）
+  const drawHand = (ang, len, back, w, col) => {
+    c.save(); c.rotate(ang);
+    c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round';
+    c.shadowColor = '#ff9848'; c.shadowBlur = 8 * D;
+    c.beginPath(); c.moveTo(-back, 0); c.lineTo(len, 0); c.stroke();
+    c.restore();
+  };
+  c.globalAlpha = a;
+  drawHand(hrAng, r * .46, r * .10, 3.6, '#ffdfa0');
+  drawHand(minAng, r * .66, r * .13, 2.5, '#fff0c4');
+  drawHand(secAng, r * .82, r * .18, 1.5, '#ff7d66');
+  // 中心鎏金表轴宝石
+  disc(c, 0, 0, r * .055, '#ffd784');
+  disc(c, 0, 0, r * .026, '#fff8e0');
+
+  // 7) 钟盘下方电子子时读数：23:59:57 → 58 → 59 → 00:00:00 与倒计时提示
+  const timeText = age < 0 ? '23:59:56' : (tickIdx === 3 ? '00:00:00' : ('23:59:' + String(57 + tickIdx)));
+  const subLabel = tickIdx === 3 ? '✦ 子时已至 · 岁启丁未 ✦' : (age >= 0 ? ('距 2027 羊年 · ' + String(3 - tickIdx) + ' 秒') : '子时将至 · 岁启新章');
+  c.save(); c.globalAlpha = a;
+  c.fillStyle = tickIdx === 3 ? '#fff7d2' : '#ffebc0';
+  c.shadowColor = '#ff9242'; c.shadowBlur = 14 * D;
+  c.font = '600 ' + (r * .24) + 'px Baskerville,"Times New Roman",serif';
+  c.fillText(timeText, 0, r * 1.24);
+  c.shadowBlur = 0;
+  c.font = '400 ' + (r * .135) + 'px ' + serif;
+  c.fillStyle = '#ffd59c';
+  c.fillText(subLabel, 0, r * 1.46);
+  c.restore();
+
+  // 零点合针瞬间爆发灿烂金芒
+  if (tickIdx === 3) {
+    const burstA = (1 - sat((age - 3) / .34)) * a;
+    glow(c, 0, -r * .85, r * .85, '#fff4b8', .85 * burstA);
+    glowStar(c, 0, -r, r * .24, '#ffe59c', burstA);
+  }
   c.restore();
 }
 
 /* ============================================================
- * 6. 高光泽液态水波实时镜像倒影
+ * 6. 故宫飞檐摇曳红灯笼、漫天飘雪与烟花实时雪顶流光
  * ============================================================ */
-function renderLakeReflection(nowSec) {
-  const waterH = H - shore;
-  if (waterH <= 0) return;
-
-  reflectCtx.clearRect(0, 0, reflectW, reflectH);
-  reflectCtx.drawImage(bg.canvas, 0, 0, bg.canvas.width, Math.round(shore * D), 0, 0, reflectW, reflectH);
-  reflectCtx.save();
-  reflectCtx.globalCompositeOperation = 'lighter';
-  const sx = reflectW / W, sy = reflectH / shore;
-  for (let i = 0; i < smokeClouds.length; i++) {
-    const cl = smokeClouds[i], fade = Math.pow(1 - cl.age / cl.life, 1.35);
-    glow(reflectCtx, cl.x * sx, cl.y * sy, cl.radius * sx * (.95 + .35 * cl.age / cl.life), cl.col, Math.min(1, cl.alpha * fade * 1.25));
-  }
-  reflectCtx.globalAlpha = 1;
-  reflectCtx.drawImage(fwCanvas, 0, 0, fwCanvas.width, Math.round(shore * D), 0, 0, reflectW, reflectH);
-  reflectCtx.globalAlpha = .65;
-  reflectCtx.drawImage(fwCanvas, 0, 0, fwCanvas.width, Math.round(shore * D), 0, 0, reflectW, reflectH);
-  if (epoch !== null) {
-    reflectCtx.globalAlpha = .72;
-    reflectCtx.drawImage(magic.canvas, 0, 0, magic.canvas.width, Math.round(shore * D), 0, 0, reflectW, reflectH);
-  }
-  reflectCtx.restore();
-
-  const lakeBase = ctx.createLinearGradient(0, shore, 0, H);
-  lakeBase.addColorStop(0, '#2a1830'); lakeBase.addColorStop(.45, '#140c24'); lakeBase.addColorStop(1, '#070512');
-  ctx.fillStyle = lakeBase; ctx.fillRect(0, shore, W, waterH);
-
-  ctx.save();
-  ctx.beginPath(); ctx.rect(0, shore, W, waterH); ctx.clip();
-  let curY = 0, row = 0;
-  while (curY < waterH) {
-    const depth = curY / waterH;
-    const bandH = 1.8 + depth * 5.2;
-    const srcNorm = Math.pow(depth, .82) * .96;
-    const srcY = Math.max(0, Math.floor(reflectH * (1 - srcNorm) - bandH));
-    const srcH = Math.max(2, Math.ceil(bandH * (reflectH / waterH) * 1.15));
-    const wave = Math.sin(row * .74 - nowSec * 3.2) * (2.4 + depth * 17) + Math.cos(row * .37 + nowSec * 2.0) * (1.4 + depth * 7.5);
-    ctx.globalAlpha = .86 - depth * .28;
-    ctx.drawImage(reflectCanvas, 0, srcY, reflectW, Math.min(srcH, reflectH - srcY), wave - 22, shore + curY, W + 44, bandH + 1.2);
-    curY += bandH; row++;
-  }
-
-  // 古镇沿岸红金灯笼投射在河面的柔光水波纹
-  ctx.globalCompositeOperation = 'lighter';
+function renderPalaceLive(dt, nowSec) {
   const s = U / 390;
-  for (let i = 0; i < shoreLights.length; i++) {
-    const l = shoreLights[i];
-    const flicker = .55 + .45 * Math.sin(nowSec * l.speed + l.phase);
-    const steps = l.beacon ? 14 : 7;
-    ctx.fillStyle = l.col;
-    for (let k = 0; k < steps; k++) {
-      const jit = (Math.sin(l.phase * 13.7 + k * 4.3) + 1) * .5;
-      const d = (k + jit * .85) / steps;
-      const ry = shore + 2 * s + Math.pow(d, 1.45) * waterH * .95;
-      const rw = (l.beacon ? 7 + d * 26 : 3 + d * 14) * s * (.55 + .55 * flicker) * (.65 + .5 * jit);
-      const rh = (l.beacon ? .9 + d * 1.6 : .7 + d * 1.0) * s;
-      const rx = l.x + Math.sin(nowSec * 2.8 + ry * .11 + l.phase) * (2.5 + d * 13) * s;
-      ctx.globalAlpha = (l.beacon ? .38 : .22) * (1 - d * .66) * flicker;
-      ctx.beginPath(); ctx.ellipse(rx, ry, rw * .5, rh * .65, 0, 0, TAU); ctx.fill();
+
+  // 1) 烟花实时照亮覆雪屋檐与汉白玉宫道（替代旧湖面倒影，色彩与每朵烟花同步呼吸）
+  if (smokeClouds.length) {
+    ctx.save(); ctx.globalCompositeOperation = 'screen';
+    const roofY = Math.round(.82 * H);
+    for (let i = 0; i < smokeClouds.length; i++) {
+      const cl = smokeClouds[i], fade = Math.pow(1 - cl.age / cl.life, 1.4);
+      glow(ctx, cl.x, roofY, Math.max(cl.radius * 1.35, W * .42), cl.col, Math.min(.38, cl.alpha * fade * .42));
     }
+    ctx.restore();
   }
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = 'rgba(255,216,162,.28)'; ctx.fillRect(0, shore, W, 1);
-  ctx.fillStyle = 'rgba(7,4,16,.20)';
-  for (let i = 0; i < 24; i++) {
-    const d = (i + .4) / 24;
-    const ry = shore + Math.pow(d, 1.25) * waterH;
-    const segW = W * (.16 + .32 * ((Math.sin(i * 6.1) + 1) * .5));
-    const segX = ((Math.sin(i * 9.7 + nowSec * .25) + 1) * .5) * (W - segW);
-    ctx.beginPath(); ctx.ellipse(segX + segW * .5, ry, segW * .5, (.6 + d * 1.0) * s, 0, 0, TAU); ctx.fill();
+
+  // 2) 屋檐下随雪风轻摇的暖红宫灯
+  for (let i = 0; i < corridorLanterns.length; i++) {
+    const l = corridorLanterns[i];
+    const sway = Math.sin(nowSec * 1.9 + l.phase) * 2.2 * l.sc;
+    const flick = .86 + .14 * Math.sin(nowSec * 4.5 + l.phase * 2);
+    const lx = l.x + sway, ly = l.y + 7 * l.sc;
+    ctx.save();
+    ctx.strokeStyle = '#d49a48'; ctx.lineWidth = .9 * l.sc;
+    ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(lx, ly - 4 * l.sc); ctx.stroke();
+    glow(ctx, lx, ly, 16 * l.sc, '#ff7d42', .38 * flick);
+    const lg = ctx.createRadialGradient(lx, ly + .6 * l.sc, .5, lx, ly, 4.6 * l.sc);
+    lg.addColorStop(0, '#fff4c4'); lg.addColorStop(.48, '#e64226'); lg.addColorStop(1, '#68080e');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.ellipse(lx, ly, 4.4 * l.sc, 3.6 * l.sc, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#d62e26'; ctx.lineWidth = .8 * l.sc;
+    ctx.beginPath(); ctx.moveTo(lx, ly + 3.6 * l.sc); ctx.lineTo(lx + sway * .35, ly + 8.5 * l.sc); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3) 多景深漫天柔雪飘落（点击左下心形按钮可切换瑞雪纷飞 / 微雪轻扬）
+  ctx.save();
+  for (let i = 0; i < snowflakes.length; i++) {
+    const f = snowflakes[i];
+    if (f.extra && !strong) continue;
+    f.y += f.vy * dt;
+    f.x += (f.vx + Math.sin(nowSec * f.swayFreq + f.phase) * f.swayAmp) * dt;
+    if (f.y > H + 10) { f.y = -10; f.x = rand(-20, W + 40); }
+    if (f.x < -25) f.x = W + 20;
+    if (f.x > W + 25) f.x = -20;
+
+    // 靠近屋檐暖灯区域时，雪花染上淡淡暖金红光
+    const nearPalace = sat((f.y - H * .55) / (H * .35));
+    const col = f.warm ? '#ffe5be' : (nearPalace > .4 ? '#ffece6' : '#fff8f6');
+    const tw = .72 + .28 * Math.sin(nowSec * 3.1 + f.phase);
+    const al = f.alpha * tw * (strong ? 1 : .68);
+    if (f.r > 2.0 * s) {
+      glow(ctx, f.x, f.y, f.r * 2.6, col, al * .45);
+    }
+    ctx.globalAlpha = al;
+    disc(ctx, f.x, f.y, f.r * .78, col);
   }
   ctx.restore();
 }
@@ -2114,7 +2293,7 @@ function renderChoreography(now) {
     phase = 'crest'; cover.hidden = true; body.classList.remove('opening');
   }
   if (t > 2.0 && t < 11.8) renderCrest(t);
-  if (t > 11.4 && t < 15.0) renderCountdown(t);
+  if (t > 11.35 && t < 15.2) renderCountdown(t);
   while (fountainCue < fountains.length && t >= fountains[fountainCue][0]) {
     const [at, x, dir, col] = fountains[fountainCue++];
     if (t - at < .45) shoreFountain(x * W, dir, col);
@@ -2572,7 +2751,7 @@ $('download').onclick = () => {
 // 重播与 36 秒纯净录屏模式
 function resetCard() {
   epoch = openedAt = start = prev = null;
-  autoStart = false; done = false; cue = 0; fountainCue = 0; nextRocket = 2.6; phase = 'closed';
+  autoStart = false; done = false; cue = 0; fountainCue = 0; lastClockTick = -1; nextRocket = 2.6; phase = 'closed';
   cancelGesture(); cancelPull(); closeAlbum(); hidePolaroid(); hideQuote();
   fx.length = 0; smokeClouds.length = 0;
   pauseMusic(); rewindSong(); paintMusic();
@@ -2674,18 +2853,7 @@ function frame(now) {
   }
   ctx.restore();
 
-  // 2) 缓缓升空的远景暖光孔明灯（强模式下 14 盏，弱模式 7 盏）
-  for (let i = 0; i < skyLanterns.length; i++) {
-    const l = skyLanterns[i];
-    if (l.extra && !strong) continue;
-    l.y += l.vy * dt;
-    if (l.y < -30) { l.y = shore + 8; l.x = rand(W * .06, W * .94); }
-    const lx = l.x + Math.sin(nowSec * l.swayFreq + l.phase) * l.swayAmp;
-    const flick = .88 + .12 * Math.sin(nowSec * 3.8 + l.flicker);
-    drawKongmingLantern(ctx, lx, l.y, l.scale, flick, strong ? .88 : .66);
-  }
-
-  // 3) 烟花彩色烟云 + 长曝光烟花轨迹
+  // 2) 烟花彩色烟云 + 长曝光烟花轨迹（位于宫殿飞檐之后的天空）
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let i = smokeClouds.length - 1; i >= 0; i--) {
     const cl = smokeClouds[i]; cl.age += dt;
@@ -2697,20 +2865,14 @@ function frame(now) {
   ctx.drawImage(fwCanvas, 0, 0, fwCanvas.width, fwCanvas.height, 0, 0, W, shore + 8);
   ctx.restore();
 
-  // 4) 江南水乡古镇、石拱桥与沿岸红金灯笼
+  // 3) 层叠紫禁宫阙（角楼、覆雪重檐太和殿、朱红宫墙、汉白玉雕栏、覆雪宫道）
   ctx.drawImage(townCanvas, 0, 0, townCanvas.width, townCanvas.height, 0, 0, W, H);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < shoreLights.length; i += 2) {
-    const l = shoreLights[i], blink = .4 + .6 * Math.sin(nowSec * l.speed + l.phase);
-    ctx.globalAlpha = .48 * blink; disc(ctx, l.x, l.y, l.size * .9, l.col);
-  }
-  ctx.restore();
 
-  // 5) 实时波纹河面倒影
-  renderLakeReflection(nowSec);
-
-  // 6) 前景暗香梅枝与乌篷小舟（叠在河面水波之上）
+  // 4) 前景傲雪红梅枝
   ctx.drawImage(fgCanvas, 0, 0, fgCanvas.width, fgCanvas.height, 0, 0, W, H);
+
+  // 5) 烟花实时照亮覆雪屋檐 + 垂檐摇曳红灯笼 + 漫天多景深柔雪飘落
+  renderPalaceLive(dt, nowSec);
 
   // 7) 祝福打字机、持续背景烟花与前景许愿灯/爱心
   if (start !== null) {
